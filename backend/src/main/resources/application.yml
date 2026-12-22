@@ -1,0 +1,24 @@
+server:
+  port: 8080
+
+spring:
+  config:
+    # Reads SPORTMONKS_TOKEN from a .env file (repo root or backend folder) if one exists.
+    import:
+      - "optional:file:.env[.properties]"
+      - "optional:file:../.env[.properties]"
+  task:
+    scheduling:
+      pool:
+        size: 2
+  http:
+    client:
+      connect-timeout: 5s
+      read-timeout: 10s
+
+sportmonks:
+  token: ${SPORTMONKS_TOKEN:}
+  base-url: https://cricket.sportmonks.com/api/v2.0
+  poll-matches-ms: 10000   # live match list
+  poll-balls-ms: 5000      # ball-by-ball for each live match
+# Task 3 adds spring.datasource (PostgreSQL) and JWT settings here.

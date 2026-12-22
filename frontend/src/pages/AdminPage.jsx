@@ -1,0 +1,43 @@
+import { useEffect, useState } from 'react'
+import { Navigate } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext.jsx'
+import { getJson } from '../api.js'
+
+const when = (t) => (t ? new Date(t).toLocaleTimeString() : 'not yet')
+
+export default function AdminPage() {
+  const { user } = useAuth()
+  const [status, setStatus] = useState(null)
+  const [error, setError] = useState(null)
+
+  useEffect(() => {
+    if (!user?.admin) return
+    const load = () => getJson('/api/feed/status').then(setStatus).catch((e) => setError(e.message))
+    load()
+    const t = setInterval(load, 5000)
+    return () => clearInterval(t)
+  }, [user])
+
+  // The real server checks the admin role on every request too (M1).
+  if (!user?.admin) return <Navigate to="/" replace />
+
+  return (
+    <section>
+      <h2>Admin: live feed status</h2>
+      <div className="panel on">
+        {error && <p className="err" role="alert">{error}</p>}
+        {!status && !error && <p role="status">Loading…</p>}
+        {status && (
+          <ul>
+            <li><b>Provider token set:</b> {status.configured ? 'yes' : 'no'}</li>
+            <li><b>Live matches:</b> {status.liveMatches}</li>
+            <li><b>API calls since start:</b> {status.apiCalls}</li>
+            <li><b>Last match list refresh:</b> {when(status.lastMatchesPoll)}</li>
+            <li><b>Last ball refresh:</b> {when(status.lastBallsPoll)}</li>
+            <li><b>Last error:</b> {status.lastError || 'none'}</li>
+          </ul>
+        )}
+      </div>
+    </section>
+  )
+}

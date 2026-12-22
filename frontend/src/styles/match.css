@@ -1,0 +1,47 @@
+/* Match centre: scoreboard, tabs, feed, predictions, chat, ask, summary. */
+.board {
+  position: sticky; top: env(safe-area-inset-top, 0); z-index: 2; color: #fff; overflow: hidden;
+  border-radius: 14px; padding: 14px; border-bottom: 4px solid #ff9f1c;
+  background:
+    radial-gradient(circle at 4% 0, #fff6 0, transparent 24%),
+    radial-gradient(circle at 96% 0, #fff6 0, transparent 24%),
+    radial-gradient(ellipse 90% 45% at 50% 108%, #168a4a 0 70%, #fff7 71% 72%, transparent 73%),
+    linear-gradient(#0b123f, #23379c);
+}
+.score { font: 700 72px/1 'Barlow Condensed', sans-serif; font-variant-numeric: tabular-nums; color: #ffd23f; text-shadow: 0 3px 0 #0006; }
+.crest { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; margin-right: 8px; font-size: 12px; font-weight: 700; border: 2px solid #fff; }
+.dot { display: inline-grid; place-items: center; min-width: 32px; height: 32px; border-radius: 16px; border: 1px solid var(--line); font-weight: 600; padding: 0 6px; }
+.board .dot { background: #fff; color: #111a44; border: 0; }
+.dot.four { background: #ff9f1c; color: #1d1a05; }
+.dot.six { background: #6d3ff0; color: #fff; }
+.dot.out { background: #d31f4c; color: #fff; }
+.cheer { position: absolute; right: 14px; bottom: 12px; font: italic 700 44px 'Barlow Condensed', sans-serif; text-shadow: 0 3px 8px #000a; animation: pop 0.4s ease-out; }
+@keyframes pop { from { transform: scale(2.2) rotate(-12deg); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .cheer { animation: none; } }
+
+.tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 10px 0; }
+.tabs [aria-selected='true'] { background: var(--ink); color: var(--bg); }
+@media (min-width: 900px) {
+  .tabs { display: none; }
+  .cols { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 10px; margin-top: 10px; align-items: start; }
+  .panel { display: block; }
+}
+
+/* Ask the match: chat look */
+.answers { min-height: 200px; display: flex; flex-direction: column; gap: 14px; margin-bottom: 10px; }
+.answers:empty::before { content: 'What would you like to know about the match?'; margin: auto; text-align: center; font: 600 24px/1.2 'Barlow Condensed', sans-serif; color: var(--mute); }
+.answers li { border: 0; padding: 0; flex: none; }
+.answers li.me { align-self: flex-end; max-width: 85%; background: var(--bg); padding: 9px 14px; border-radius: 18px; }
+.answers li.bot::before { content: '✦'; color: #ff9f1c; font-size: 20px; line-height: 1.2; }
+.askbar { display: flex; gap: 6px; border: 1px solid var(--line); border-radius: 24px; padding: 6px; background: var(--bg); box-shadow: 0 4px 14px #0002; }
+.askbar input { border: 0; background: none; }
+.askbar button { flex: none; width: 40px; height: 40px; padding: 0; border-radius: 50%; }
+.chips { justify-content: center; margin-top: 10px; }
+.chips button { font-weight: 400; font-size: 13px; padding: 5px 12px; }
+
+/* Innings summary */
+.summary { border-top-color: #ff9f1c; }
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; }
+.tiles div { background: var(--bg); border-radius: 10px; padding: 8px; text-align: center; }
+.tiles strong { display: block; font: 700 28px 'Barlow Condensed', sans-serif; }
+.star { background: linear-gradient(120deg, #1f3fbf, #3a225d); color: #fff; border-radius: 10px; padding: 10px 14px; }
