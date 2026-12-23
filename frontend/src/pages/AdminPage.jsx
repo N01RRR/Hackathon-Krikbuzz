@@ -6,7 +6,7 @@ import { getJson } from '../api.js'
 const when = (t) => (t ? new Date(t).toLocaleTimeString() : 'not yet')
 
 export default function AdminPage() {
-  const { user } = useAuth()
+  const { user, ready } = useAuth()
   const [status, setStatus] = useState(null)
   const [error, setError] = useState(null)
 
@@ -18,7 +18,8 @@ export default function AdminPage() {
     return () => clearInterval(t)
   }, [user])
 
-  // The real server checks the admin role on every request too (M1).
+  if (!ready) return <p className="panel on" role="status">Loading…</p>
+  // The server checks the admin role on every request too, so this redirect is only for convenience.
   if (!user?.admin) return <Navigate to="/" replace />
 
   return (

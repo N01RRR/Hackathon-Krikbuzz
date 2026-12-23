@@ -3,10 +3,16 @@ server:
 
 spring:
   config:
-    # Reads SPORTMONKS_TOKEN from a .env file (repo root or backend folder) if one exists.
+    # Reads values such as SPORTMONKS_TOKEN and DB_URL from a .env file (repo root or backend folder).
     import:
       - "optional:file:.env[.properties]"
       - "optional:file:../.env[.properties]"
+  datasource:
+    url: ${DB_URL:}
+    username: ${DB_USER:}
+    password: ${DB_PASSWORD:}
+    hikari:
+      maximum-pool-size: 5
   task:
     scheduling:
       pool:
@@ -21,4 +27,20 @@ sportmonks:
   base-url: https://cricket.sportmonks.com/api/v2.0
   poll-matches-ms: 10000   # live match list
   poll-balls-ms: 5000      # ball-by-ball for each live match
-# Task 3 adds spring.datasource (PostgreSQL) and JWT settings here.
+
+auth:
+  jwt-secret: ${JWT_SECRET:}                      # at least 32 characters
+  jwt-minutes: 60
+  require-email-confirmation: ${REQUIRE_EMAIL_CONFIRMATION:true}
+  code-minutes: 10                                # how long an emailed code works
+  max-code-attempts: 5                            # wrong tries before a new code is needed
+  resend-seconds: 30                              # minimum wait between emails
+  admin-email: ${ADMIN_EMAIL:}                    # admin account created on first start
+  admin-password: ${ADMIN_PASSWORD:}
+  admin-name: ${ADMIN_NAME:Admin}
+  mail:
+    host: ${MAIL_HOST:}                           # empty = print confirmation links in the console
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    from: ${MAIL_FROM:}

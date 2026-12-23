@@ -1,0 +1,16 @@
+# Used only by tests: in-memory H2 instead of Supabase, no emails, no live API calls.
+spring:
+  datasource:
+    url: jdbc:h2:mem:krikbuzz;MODE=PostgreSQL;DB_CLOSE_DELAY=-1
+    username: sa
+    password: ""
+  sql:
+    init:
+      mode: always
+sportmonks:
+  token: ""
+auth:
+  jwt-secret: test-secret-test-secret-test-secret-123456
+  require-email-confirmation: false
+  admin-email: admin@test.local
+  admin-password: AdminPass123!
