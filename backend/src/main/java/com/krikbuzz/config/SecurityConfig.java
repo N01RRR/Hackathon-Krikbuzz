@@ -1,9 +1,11 @@
 package com.krikbuzz.config;
 
 import com.krikbuzz.auth.AuthProperties;
+import com.krikbuzz.auth.UserRepository;
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.UUID;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
 import org.springframework.context.annotation.Bean;
@@ -16,6 +18,12 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
+import org.springframework.security.oauth2.core.OAuth2Error;
+import org.springframework.security.oauth2.core.OAuth2TokenValidator;
+import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
@@ -49,8 +57,14 @@ public class SecurityConfig {
     }
 
     @Bean
-    JwtDecoder jwtDecoder(SecretKey key) {
-        return NimbusJwtDecoder.withSecretKey(key).macAlgorithm(MacAlgorithm.HS256).build();
+    JwtDecoder jwtDecoder(SecretKey key, UserRepository users) {
+        NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(key).macAlgorithm(MacAlgorithm.HS256).build();
+        // A signed token is not enough: blocking or deleting an account must end its sessions at once.
+        OAuth2TokenValidator<Jwt> active = jwt -> users.seen(UUID.fromString(jwt.getSubject()))
+                ? OAuth2TokenValidatorResult.success()
+                : OAuth2TokenValidatorResult.failure(new OAuth2Error("invalid_token", "Account not available", null));
+        decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(JwtValidators.createDefault(), active));
+        return decoder;
     }
 
     @Bean
@@ -71,13 +85,17 @@ public class SecurityConfig {
                         "/api/matches/*/leaderboard").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/history/matches", "/api/history/matches/*",
                         "/api/history/matches/*/balls").permitAll()
+                // "Load more" on the home page (rate limited in HistorySyncService)
+                .requestMatchers(HttpMethod.POST, "/api/history/load-more").permitAll()
+                // Profile pictures appear next to names in chat and leaderboards
+                .requestMatchers(HttpMethod.GET, "/api/users/*/avatar").permitAll()
                 // Account endpoints
                 .requestMatchers(HttpMethod.POST, "/api/auth/signup", "/api/auth/login", "/api/auth/verify",
                         "/api/auth/resend-confirmation").permitAll()
                 // Admin only
                 .requestMatchers("/api/feed/**", "/api/admin/**").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.POST, "/api/matches/*/simulate").hasRole("ADMIN")
-                // Everything else (predictions, chat, ask, /api/auth/me) needs a logged-in user
+                // Everything else (predictions, /chat, ask, /api/auth/me) needs a logged-in user
                 .anyRequest().authenticated())
             .oauth2ResourceServer(o -> o.jwt(j -> j.jwtAuthenticationConverter(converter)));
         return http.build();

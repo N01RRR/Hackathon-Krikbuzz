@@ -1,32 +1,38 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { postJson } from '../api.js'
 import { useAuth } from '../context/AuthContext.jsx'
 
-const CHIPS = [['Top scorer', 'Who is the top scorer?'], ['Run rate', 'What is the run rate?'], ['Wickets', 'How many wickets have fallen?']]
+const CHIPS = [['Score', 'What is the score?'], ['Top scorer', 'Who is the top scorer?'], ['Most wickets', 'Who has taken the most wickets?']]
 
-// Answers come only from the live snapshot. Anything else is refused. The real version calls POST /ask.
-function answer(q, snap) {
-  if (snap.empty) return 'No balls have been bowled yet, so there is nothing to answer from.'
-  if (/top scor/i.test(q))
-    return snap.top ? `${snap.top.name} leads this innings with ${snap.top.runs} from ${snap.top.balls} balls.` : 'No one has batted yet.'
-  if (/run rate/i.test(q)) return `The run rate is ${snap.runRate} after ${snap.overs} overs.`
-  if (/wicket/i.test(q)) return `${snap.wk} wickets have fallen this innings.`
-  return 'I can’t answer that from the match data. Try asking about scores, wickets or run rate.'
-}
-
-export default function AskPanel({ snap, active }) {
+// The server answers from the match data, for both live and completed matches.
+export default function AskPanel({ matchId, active }) {
   const { requireLogin } = useAuth()
   const [chat, setChat] = useState([])
   const [q, setQ] = useState('')
+  const [busy, setBusy] = useState(false)
 
-  const ask = (question) => {
-    if (requireLogin()) return
-    setChat((c) => [...c, { me: true, text: question }, { text: `${answer(question, snap)} (as of ball #${snap.seq})` }])
+  useEffect(() => setChat([]), [matchId])
+
+  const ask = async (question) => {
+    if (busy || requireLogin()) return false
+    setBusy(true)
+    setChat((c) => [...c, { me: true, text: question }])
+    let text
+    try {
+      text = (await postJson(`/api/matches/${encodeURIComponent(matchId)}/ask`, { question })).answer
+    } catch (e) {
+      text = e.status === 401 ? 'Please log in again to ask a question.' : e.message
+    }
+    setChat((c) => [...c, { text }])
+    setBusy(false)
+    return true
   }
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault()
-    if (q.trim()) {
-      ask(q.trim())
+    const question = q.trim()
+    if (question && !busy && !requireLogin()) {
       setQ('')
+      await ask(question)
     }
   }
 
@@ -35,16 +41,17 @@ export default function AskPanel({ snap, active }) {
       <h2>Ask the match</h2>
       <ul className="scroll answers" aria-live="polite">
         {chat.map((m, i) => (
-          <li key={i} className={m.me ? 'me' : 'bot'}>{m.text}</li>
+          <li key={i} className={m.me ? 'me' : 'bot'} style={{ whiteSpace: 'pre-line' }}>{m.text}</li>
         ))}
+        {busy && <li className="bot mute">Checking the match data…</li>}
       </ul>
       <form className="askbar" onSubmit={submit}>
-        <input aria-label="Your question" placeholder="Ask anything about this match" autoComplete="off" value={q} onChange={(e) => setQ(e.target.value)} />
-        <button className="go" aria-label="Send question">↑</button>
+        <input aria-label="Your question" placeholder="Ask anything about this match" autoComplete="off" maxLength={200} value={q} onChange={(e) => setQ(e.target.value)} />
+        <button className="go" aria-label="Send question" disabled={busy}>↑</button>
       </form>
       <div className="row chips">
         {CHIPS.map(([label, text]) => (
-          <button key={label} onClick={() => ask(text)}>{label}</button>
+          <button key={label} disabled={busy} onClick={() => ask(text)}>{label}</button>
         ))}
       </div>
       <p className="mute">Answers come only from this match’s data.</p>

@@ -29,6 +29,8 @@ import org.springframework.stereotype.Service;
 public class HistorySyncService {
     private static final Logger log = LoggerFactory.getLogger(HistorySyncService.class);
 
+    private static final int MAX_MATCHES = 50, REMOVE = 10;
+
     private final SportmonksClient client;
     private final HistoryRepository repo;
     private final int days;
@@ -61,6 +63,20 @@ public class HistorySyncService {
         }
     }
 
+    private Instant lastOnDemand = Instant.EPOCH;
+
+    /**
+     * "Load more" reached the end of the saved list: save the next batch now. At most once a minute for
+     * everyone together, so visitors cannot use up the API allowance. Returns -1 when asked too soon.
+     */
+    public synchronized int loadMore() {
+        if (Instant.now().isBefore(lastOnDemand.plusSeconds(60))) return -1;
+        lastOnDemand = Instant.now();
+        lastSaved = 0;
+        sync();
+        return lastSaved;
+    }
+
     @Scheduled(initialDelay = 20000, fixedDelayString = "${sportmonks.history-sync-ms:300000}")
     public synchronized void sync() {
         if (!client.configured()) return;
@@ -78,9 +94,14 @@ public class HistorySyncService {
                 for (JsonNode item : items) {
                     if (saved >= batch) break;
                     MatchSummary m = SportmonksMapper.match(item);
-                    if (!"Finished".equalsIgnoreCase(m.status()) || repo.exists(m.id())) continue;
-                    saveOne(m);
-                    saved++;
+                    if (!"Finished".equalsIgnoreCase(m.status()) || repo.exists(m.id()) || repo.tooOld(m)) continue;
+                    // One unreadable match must not stop every other match from being saved.
+                    try {
+                        saveOne(m);
+                        saved++;
+                    } catch (Exception e) {
+                        log.warn("Skipped match {}: {}", m.id(), client.scrub(e.getMessage()));
+                    }
                 }
             }
             lastError = null;
@@ -103,6 +124,8 @@ public class HistorySyncService {
                 listed.maxOvers(), listed.startsAt(), listed.home(), listed.away(), listed.scores());
         try {
             repo.save(done, balls);
+            int removed = repo.prune(MAX_MATCHES, REMOVE);
+            if (removed > 0) log.info("Archive reached {} matches: removed the oldest {}.", MAX_MATCHES, removed);
         } catch (DuplicateKeyException ignored) {
             // Another sync saved it first. Nothing to do.
         }

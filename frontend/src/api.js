@@ -1,10 +1,29 @@
 // Fetch helpers. They add the login token and handle an expired token for you.
 const KEY = 'kb-token'
 
+// Each tab keeps its own login, so logging in as someone else in another tab cannot change who this tab is.
+// Only a "Remember me" login is shared with new tabs.
+const safe = (fn) => { try { return fn() } catch { return null /* storage unavailable */ } }
+
 export const tokenStore = {
-  get() { try { return localStorage.getItem(KEY) } catch { return null } },
-  set(t) { try { localStorage.setItem(KEY, t) } catch { /* storage unavailable */ } },
-  clear() { try { localStorage.removeItem(KEY) } catch { /* ignore */ } },
+  get() {
+    const own = safe(() => sessionStorage.getItem(KEY))
+    if (own !== null) return own || null // '' means this tab logged out
+    const last = safe(() => localStorage.getItem(KEY))
+    safe(() => sessionStorage.setItem(KEY, last || ''))
+    return last
+  },
+  // The token lasts as long as the tab, unless "Remember me" also saves it for later visits.
+  set(t, remember) {
+    safe(() => sessionStorage.setItem(KEY, t))
+    if (remember) safe(() => localStorage.setItem(KEY, t))
+  },
+  clear() {
+    const mine = safe(() => sessionStorage.getItem(KEY))
+    safe(() => sessionStorage.setItem(KEY, ''))
+    // Leave another tab's newer login alone.
+    safe(() => localStorage.getItem(KEY) === mine && localStorage.removeItem(KEY))
+  },
 }
 
 async function request(path, { method = 'GET', body, auth = true } = {}) {
@@ -33,4 +52,6 @@ async function request(path, { method = 'GET', body, auth = true } = {}) {
 }
 
 export const getJson = (path) => request(path)
+export const putJson = (path, body) => request(path, { method: 'PUT', body })
+export const deleteJson = (path) => request(path, { method: 'DELETE' })
 export const postJson = (path, body, opts) => request(path, { method: 'POST', body, ...opts })

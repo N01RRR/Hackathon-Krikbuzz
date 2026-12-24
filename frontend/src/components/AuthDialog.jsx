@@ -8,6 +8,7 @@ export default function AuthDialog() {
   const [isSignup, setIsSignup] = useState(false)
   const [form, setForm] = useState({ name: '', email: '', password: '' })
   const [code, setCode] = useState('')
+  const [remember, setRemember] = useState(false)
   const [error, setError] = useState('')
   const [info, setInfo] = useState('')
   const [busy, setBusy] = useState(false)
@@ -31,14 +32,14 @@ export default function AuthDialog() {
     reset()
     try {
       if (isSignup) {
-        const r = await signup(form.name, form.email, form.password)
+        const r = await signup(form.name, form.email, form.password, remember)
         if (!r.token) {
           setInfo(r.message)
           setCode('')
           setStep('code')
         }
       } else {
-        await login(form.email, form.password)
+        await login(form.email, form.password, remember)
       }
     } catch (err) {
       if (err.code === 'EMAIL_NOT_CONFIRMED') {
@@ -58,7 +59,7 @@ export default function AuthDialog() {
     setBusy(true)
     reset()
     try {
-      await verify(form.email, code)
+      await verify(form.email, code, remember)
       setStep('form')
     } catch (err) {
       setError(err.message)
@@ -87,6 +88,7 @@ export default function AuthDialog() {
           {isSignup && <input aria-label="Name" placeholder="Name" value={form.name} onChange={set('name')} required maxLength={60} />}
           <input type="email" aria-label="Email" placeholder="Email" value={form.email} onChange={set('email')} required />
           <input type="password" aria-label="Password" placeholder="Password, 8 or more characters" minLength={8} maxLength={72} value={form.password} onChange={set('password')} required />
+          <label><input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} /> Remember me for 7 days</label>
           {error && <p className="err" role="alert">{error}</p>}
           <div className="row">
             <button className="go" disabled={busy}>{busy ? 'Please wait…' : label}</button>

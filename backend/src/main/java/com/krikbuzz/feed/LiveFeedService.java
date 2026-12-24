@@ -1,6 +1,7 @@
 package com.krikbuzz.feed;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.krikbuzz.demo.DemoService;
 import com.krikbuzz.history.HistorySyncService;
 import com.krikbuzz.match.BallStore;
 import com.krikbuzz.match.MatchSummary;
@@ -33,7 +34,10 @@ public class LiveFeedService {
     private volatile Instant lastBallsPoll;
     private volatile JsonNode lastRawBalls;
 
-    public LiveFeedService(SportmonksClient client, BallStore store, HistorySyncService history) {
+    private final DemoService demo;
+
+    public LiveFeedService(SportmonksClient client, BallStore store, HistorySyncService history, DemoService demo) {
+        this.demo = demo;
         this.client = client;
         this.store = store;
         this.history = history;
@@ -93,7 +97,9 @@ public class LiveFeedService {
         return matches == null ? List.of() : matches;
     }
 
+    /** A live match, or the demo match (which is not part of the live list). */
     public Optional<MatchSummary> match(String id) {
+        if (DemoService.ID.equals(id)) return demo.match();
         return matches().stream().filter(m -> m.id().equals(id)).findFirst();
     }
 

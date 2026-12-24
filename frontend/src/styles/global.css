@@ -48,6 +48,9 @@ main { max-width: 1100px; margin: auto; padding: 0 12px 24px; }
 .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .between { justify-content: space-between; }
 .push { margin-left: auto; }
+.avatar { width: 28px; height: 28px; border-radius: 50%; flex: none; object-fit: cover; display: inline-flex; align-items: center; justify-content: center; background: var(--pri); color: var(--card); font-weight: 700; }
+.avatar.big { width: 96px; height: 96px; font-size: 36px; }
+.msg { overflow-wrap: anywhere; }
 .mute { color: var(--mute); font-size: 13px; }
 .err { color: var(--w); font-weight: 600; }
 .scroll { max-height: 380px; overflow: auto; }

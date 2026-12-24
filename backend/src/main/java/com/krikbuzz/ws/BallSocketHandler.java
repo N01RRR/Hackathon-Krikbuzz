@@ -1,6 +1,8 @@
 package com.krikbuzz.ws;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.krikbuzz.chat.ChatMessage;
+import com.krikbuzz.chat.ChatStore;
 import com.krikbuzz.match.Ball;
 import com.krikbuzz.match.BallStore;
 import java.io.IOException;
@@ -29,8 +31,11 @@ public class BallSocketHandler extends TextWebSocketHandler {
     private final ObjectMapper mapper = new ObjectMapper();
     private final Map<WebSocketSession, String> sessions = new ConcurrentHashMap<>();
 
-    public BallSocketHandler(BallStore store) {
+    private final ChatStore chat;
+
+    public BallSocketHandler(BallStore store, ChatStore chat) {
         this.store = store;
+        this.chat = chat;
         store.onBall(ball -> publish(ball.matchId(), ball));
     }
 
@@ -44,7 +49,14 @@ public class BallSocketHandler extends TextWebSocketHandler {
         }
         String matchId = params.getFirst("matchId") == null ? "demo" : params.getFirst("matchId");
         long since = params.getFirst("since") == null ? 0 : Long.parseLong(params.getFirst("since"));
+        long cycle = store.cycle(matchId);
+        if (cycle != 0) {
+            // A looping match: say which replay this is and send it from the start, as old numbers may repeat.
+            send(session, Map.of("type", "cycle", "cycle", cycle));
+            since = 0;
+        }
         for (Ball b : store.since(matchId, since)) send(session, b);
+        for (ChatMessage m : chat.recent(matchId)) send(session, m); // clients drop ids they already have
         sessions.put(session, matchId);
     }
 

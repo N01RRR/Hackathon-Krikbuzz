@@ -25,16 +25,19 @@ public class AuthController {
     private static final Pattern EMAIL = Pattern.compile("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$");
     private static final SecureRandom RANDOM = new SecureRandom();
 
-    public record SignupRequest(String email, String password, String name) {
+    public record SignupRequest(String email, String password, String name, boolean remember) {
     }
 
-    public record LoginRequest(String email, String password) {
+    public record LoginRequest(String email, String password, boolean remember) {
     }
 
     public record EmailRequest(String email) {
     }
 
-    public record VerifyRequest(String email, String code) {
+    public record VerifyRequest(String email, String code, boolean remember) {
+    }
+
+    public record DeleteRequest(String password) {
     }
 
     private final UserRepository users;
@@ -78,7 +81,7 @@ public class AuthController {
                     : "Your account was created, but we could not send the email. Use “Send a new code”.";
             return ResponseEntity.status(202).body(Map.of("message", msg, "needsVerification", true, "user", view(u)));
         }
-        return ResponseEntity.status(201).body(Map.of("token", tokens.issue(u), "user", view(u)));
+        return ResponseEntity.status(201).body(Map.of("token", tokens.issue(u, r.remember()), "user", view(u)));
     }
 
     @PostMapping("/login")
@@ -88,7 +91,8 @@ public class AuthController {
         boolean ok = encoder.matches(r.password() == null ? "" : r.password(), u == null ? dummyHash : u.passwordHash());
         if (u == null || !ok) return error(401, "Wrong email or password.", null);
         if (!u.emailConfirmed()) return error(403, "Please verify your email first.", "EMAIL_NOT_CONFIRMED");
-        return ResponseEntity.ok(Map.of("token", tokens.issue(u), "user", view(u)));
+        if (users.isBlocked(u.id())) return blocked();
+        return ResponseEntity.ok(Map.of("token", tokens.issue(u, r.remember()), "user", view(u)));
     }
 
     /** Checks the emailed code. On success the account is verified and the user is logged in. */
@@ -113,8 +117,9 @@ public class AuthController {
             return error(400, "That code is not correct.", "INVALID_CODE");
         }
         users.markConfirmed(u.id());
+        if (users.isBlocked(u.id())) return blocked();
         AppUser confirmed = new AppUser(u.id(), u.email(), u.name(), u.passwordHash(), u.role(), true);
-        return ResponseEntity.ok(Map.of("token", tokens.issue(confirmed), "user", view(confirmed)));
+        return ResponseEntity.ok(Map.of("token", tokens.issue(confirmed, r.remember()), "user", view(confirmed)));
     }
 
     /** Sends a fresh code. Always answers the same way, so it cannot reveal which emails are registered. */
@@ -139,6 +144,28 @@ public class AuthController {
         return users.findById(UUID.fromString(jwt.getSubject()))
                 .<ResponseEntity<?>>map(u -> ResponseEntity.ok(view(u)))
                 .orElse(error(401, "Account no longer exists.", null));
+    }
+
+    @PostMapping("/logout")
+    public ResponseEntity<?> logout(@AuthenticationPrincipal Jwt jwt) {
+        users.markOffline(UUID.fromString(jwt.getSubject()));
+        return ResponseEntity.ok(Map.of("message", "Logged out."));
+    }
+
+    /** Asks for the password again. A wrong one is a 403, because a 401 would make the page log out. */
+    @PostMapping("/delete-account")
+    public ResponseEntity<?> deleteAccount(@RequestBody DeleteRequest r, @AuthenticationPrincipal Jwt jwt) {
+        AppUser u = users.findById(UUID.fromString(jwt.getSubject())).orElse(null);
+        if (u == null) return error(401, "Account no longer exists.", null);
+        if (u.role().equals("admin")) return error(400, "Admin accounts cannot be deleted here.", null);
+        if (r.password() == null || !encoder.matches(r.password(), u.passwordHash()))
+            return error(403, "Wrong password.", null);
+        users.delete(u);
+        return ResponseEntity.ok(Map.of("message", "Account deleted."));
+    }
+
+    private static ResponseEntity<?> blocked() {
+        return error(403, "This account has been blocked.", "BLOCKED");
     }
 
     private Instant codeExpiry() {

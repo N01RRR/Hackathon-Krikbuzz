@@ -56,14 +56,17 @@ public class PredictionRepository {
     /** Fans ranked by points. Fans with equal points share the same rank. */
     public List<Map<String, Object>> leaderboard(String matchId) {
         List<Map<String, Object>> rows = jdbc.query(
-                "select u.id as user_id, u.name as name, coalesce(sum(p.points), 0) as total, count(*) as made, "
+                "select u.id as user_id, coalesce(u.username, u.name) as name, u.uid as uid, u.avatar_v as avatar_v, coalesce(sum(p.points), 0) as total, count(*) as made, "
                         + "sum(case when p.points = 10 then 1 else 0 end) as right_ones "
                         + "from predictions p join app_users u on u.id = p.user_id where p.match_id = ? "
-                        + "group by u.id, u.name order by total desc, made desc, u.name limit 100",
+                        + "group by u.id, u.username, u.name, u.uid, u.avatar_v order by total desc, made desc, name limit 100",
                 (rs, i) -> {
                     Map<String, Object> m = new LinkedHashMap<>();
                     m.put("userId", rs.getObject("user_id", UUID.class).toString());
                     m.put("name", rs.getString("name"));
+                    m.put("uid", rs.getLong("uid"));
+                    long avatar = rs.getLong("avatar_v");
+                    m.put("avatar", rs.wasNull() ? null : avatar);
                     m.put("points", rs.getLong("total"));
                     m.put("predictions", rs.getLong("made"));
                     m.put("correct", rs.getLong("right_ones"));

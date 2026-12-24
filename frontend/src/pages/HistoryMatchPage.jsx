@@ -4,6 +4,7 @@ import { getJson } from '../api.js'
 import { derive, scorecard } from '../lib/derive.js'
 import Scoreboard from '../components/Scoreboard.jsx'
 import BallFeed from '../components/BallFeed.jsx'
+import AskPanel from '../components/AskPanel.jsx'
 import ScorecardPanel from '../components/ScorecardPanel.jsx'
 
 const scoreLine = (match, team) => {
@@ -63,6 +64,7 @@ export default function HistoryMatchPage() {
           </div>
         </>
       )}
+      <AskPanel matchId={id} active />
     </section>
   )
 }

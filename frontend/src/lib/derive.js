@@ -20,6 +20,36 @@ function topBatter(balls) {
   return Object.values(bats).sort((a, b) => b.runs - a.runs)[0] || null
 }
 
+// Exactly what happened in a finished innings: best batter, best bowler and biggest over.
+function highlights(balls) {
+  const bowlers = {}
+  const overs = {}
+  for (const b of balls) {
+    const w = (bowlers[b.bowler] = bowlers[b.bowler] || { name: b.bowler, wickets: 0, runs: 0, legal: 0 })
+    w.runs += b.runs
+    if (b.legal) w.legal++
+    if (b.wicket) w.wickets++
+    const o = (overs[b.over] = overs[b.over] || { over: b.over, runs: 0, bowler: b.bowler })
+    o.runs += b.runs
+  }
+  const out = []
+  const bat = topBatter(balls)
+  if (bat) out.push({ icon: '⭐', title: 'Top scorer', text: `${bat.name}, ${bat.runs} from ${bat.balls} balls` })
+  const best = Object.values(bowlers).sort((a, b) => b.wickets - a.wickets || a.runs - b.runs)[0]
+  if (best) out.push({ icon: '🎯', title: 'Best bowling', text: `${best.name}, ${best.wickets}/${best.runs} in ${overText(best.legal)} overs` })
+  const big = Object.values(overs).sort((a, b) => b.runs - a.runs || a.over - b.over)[0]
+  if (big) out.push({ icon: '💥', title: 'Biggest over', text: `${big.runs} runs in over ${big.over}, bowled by ${big.bowler}` })
+  return out
+}
+
+// An innings is over once the next one starts, the side is all out, the overs are used up,
+// the target is passed, or the provider reports a break or the end of the match.
+function inningsEnded(cur, match, target) {
+  const t = inningsTotals(cur)
+  return t.wk >= 10 || (match.maxOvers && t.legal >= match.maxOvers * 6) || (target > 0 && t.runs >= target)
+    || /innings break|finished/i.test(match.status || '')
+}
+
 // The over fans can predict next. Over numbers are 1-based, like the "over" field on a ball.
 function nextTarget(last, maxOvers) {
   if (!maxOvers) return null
@@ -42,11 +72,13 @@ export function derive(balls, match) {
 
   const target = inn > 1 && match.maxOvers ? inningsTotals(balls.filter((b) => b.innings === 1)).runs + 1 : 0
 
+  // The latest finished innings: this one if it has just ended, otherwise the one before.
   let summary = null
-  if (inn > 1) {
-    const prev = balls.filter((b) => b.innings === inn - 1)
+  const done = inningsEnded(cur, match, target) ? inn : inn - 1
+  const prev = balls.filter((b) => b.innings === done)
+  if (prev.length) {
     summary = {
-      innings: inn - 1, teamId: prev[0].teamId, ...inningsTotals(prev), top: topBatter(prev),
+      innings: done, teamId: prev[0].teamId, ...inningsTotals(prev), highlights: highlights(prev),
       fours: prev.filter((b) => b.four).length, sixes: prev.filter((b) => b.six).length,
     }
   }

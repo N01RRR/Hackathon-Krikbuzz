@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { getJson, postJson } from '../api.js'
 
 // Predictions and the leaderboard come from the server. liveBoard is the pushed update after each scored over.
-export default function usePredictions(matchId, userId, liveBoard) {
+export default function usePredictions(matchId, userId, liveBoard, cycle) {
   const [mine, setMine] = useState([])
   const [board, setBoard] = useState([])
   const [error, setError] = useState('')
@@ -10,12 +10,17 @@ export default function usePredictions(matchId, userId, liveBoard) {
   const loadMine = useCallback(() => {
     if (!userId) return setMine([])
     getJson(`/api/matches/${matchId}/predictions/mine`).then((r) => setMine(r.predictions)).catch(() => {})
-  }, [matchId, userId])
+  }, [matchId, userId, cycle])
 
-  useEffect(loadMine, [loadMine])
+  // Nothing from the previous account may stay on screen.
+  useEffect(() => {
+    setMine([])
+    setError('')
+    loadMine()
+  }, [loadMine])
   useEffect(() => {
     getJson(`/api/matches/${matchId}/leaderboard`).then((r) => setBoard(r.leaderboard)).catch(() => {})
-  }, [matchId])
+  }, [matchId, cycle])
   useEffect(() => {
     if (!liveBoard) return
     setBoard(liveBoard)

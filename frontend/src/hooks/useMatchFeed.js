@@ -10,7 +10,10 @@ export default function useMatchFeed(matchId) {
   const [error, setError] = useState(null)
   const [catchUp, setCatchUp] = useState(0)
   const [liveBoard, setLiveBoard] = useState(null)
+  const [chat, setChat] = useState([])
+  const [cycle, setCycle] = useState(0)
   const lastSeq = useRef(0)
+  const cycleRef = useRef(0)
 
   useEffect(() => {
     let closed = false
@@ -19,9 +22,12 @@ export default function useMatchFeed(matchId) {
     let delay = 1000
     let dropped = false
     lastSeq.current = 0
+    cycleRef.current = 0
+    setCycle(0)
     setBalls([])
     setError(null)
     setLiveBoard(null)
+    setChat([])
 
     const add = (incoming) => {
       const fresh = incoming.filter((b) => b.seq > lastSeq.current)
@@ -41,11 +47,23 @@ export default function useMatchFeed(matchId) {
       }
       ws.onmessage = (e) => {
         const msg = JSON.parse(e.data)
+        // The demo match restarted (or we just joined it): clear, the server sends this replay from ball 1.
+        if (msg.type === 'cycle' && msg.cycle !== cycleRef.current) {
+          cycleRef.current = msg.cycle
+          lastSeq.current = 0
+          dropped = false
+          setCycle(msg.cycle)
+          setBalls([])
+          setChat([])
+          setCatchUp(0)
+          setLiveBoard(null)
+        }
         if (msg.type === 'ball' && add([msg]) && dropped) {
           replayed++
           setCatchUp(replayed)
         }
         if (msg.type === 'leaderboard') setLiveBoard(msg.leaderboard)
+        if (msg.type === 'chat') setChat((list) => (list.some((m) => m.id === msg.id) ? list : [...list, msg].slice(-100)))
       }
       ws.onclose = () => {
         if (closed) return
@@ -71,5 +89,5 @@ export default function useMatchFeed(matchId) {
     }
   }, [matchId])
 
-  return { balls, connection, error, catchUp, liveBoard }
+  return { balls, connection, error, catchUp, liveBoard, chat, cycle }
 }

@@ -1,3 +1,4 @@
+import Avatar from './Avatar.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
 
 const BUCKETS = ['0-5', '6-10', '11+']
@@ -45,7 +46,8 @@ export default function PredictionPanel({ target, mine, board, error, onPredict,
           {board.map((r) => (
             <li key={r.userId}>
               <b>{r.rank}</b>
-              <span>{r.name}{user?.id === r.userId ? ' (you)' : ''}</span>
+              <Avatar uid={r.uid} version={r.avatar} name={r.name} />
+              <span>{r.name} <span className="mute">#{r.uid}</span>{user?.id === r.userId ? ' (you)' : ''}</span>
               <b className="push">{r.points}</b>
             </li>
           ))}

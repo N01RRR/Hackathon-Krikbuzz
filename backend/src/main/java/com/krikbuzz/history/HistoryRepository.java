@@ -42,6 +42,36 @@ public class HistoryRepository {
                 });
     }
 
+    /** When there are {@code limit} or more matches, removes the oldest {@code remove}. Returns how many went. */
+    @Transactional
+    public int prune(int limit, int remove) {
+        Long total = jdbc.queryForObject("select count(*) from history_matches", Long.class);
+        if (total == null || total < limit) return 0;
+        List<String> oldest = jdbc.queryForList(
+                "select id from history_matches order by starts_at asc nulls first, id asc limit ?", String.class, remove);
+        for (String id : oldest) {
+            // Remember what went, so the next sync does not download it again.
+            jdbc.update("insert into history_pruned (id, starts_at) select id, starts_at from history_matches where id = ?", id);
+            jdbc.update("delete from predictions where match_id = ?", id);
+            jdbc.update("delete from history_balls where match_id = ?", id);
+            jdbc.update("delete from history_matches where id = ?", id);
+        }
+        return oldest.size();
+    }
+
+    /** True for a match that was removed, or is older than the removed ones: it should not be saved again. */
+    public boolean tooOld(MatchSummary m) {
+        Integer gone = jdbc.queryForObject("select count(*) from history_pruned where id = ?", Integer.class, m.id());
+        if (gone != null && gone > 0) return true;
+        Timestamp start = startsAt(m);
+        Timestamp cutoff = jdbc.queryForObject("select max(starts_at) from history_pruned", Timestamp.class);
+        return start != null && cutoff != null && !start.after(cutoff);
+    }
+
+    public List<String> ids() {
+        return jdbc.queryForList("select id from history_matches order by id", String.class);
+    }
+
     /** Newest first. The query matches team names, the result text, the format and the id. */
     public List<MatchSummary> list(String query, int limit, int offset) {
         return jdbc.query("select summary_json from history_matches where search_text like ? escape '\\' "

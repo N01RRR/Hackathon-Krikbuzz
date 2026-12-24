@@ -6,6 +6,7 @@ import java.util.Map;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -29,6 +30,13 @@ public class HistoryMatchController {
         List<MatchSummary> items = repo.list(query, size, from);
         long total = repo.count(query);
         return Map.of("matches", items, "total", total, "hasMore", from + items.size() < total);
+    }
+
+    /** Fetches more finished matches from the provider. saved is -1 if someone asked less than a minute ago. */
+    @PostMapping("/api/history/load-more")
+    public Map<String, Object> loadMore() {
+        int saved = sync.loadMore();
+        return Map.of("saved", saved, "error", sync.status().get("lastError") == null ? "" : sync.status().get("lastError"));
     }
 
     @GetMapping("/api/history/matches/{id}")

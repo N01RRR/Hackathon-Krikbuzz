@@ -41,6 +41,7 @@ public class PredictionController {
         MatchSummary match = feed.match(id).orElse(null);
         if (match == null) return error(404, "This match is not live right now.", null);
         if (match.maxOvers() == null) return error(422, "Predictions are only available for limited-overs matches.", null);
+        if ("Finished".equals(match.status())) return error(409, "This match has finished.", "LOCKED");
         if (r.innings() == null || r.over() == null || r.bucket() == null)
             return error(400, "Send innings, over and bucket.", null);
         String bucket = PredictionService.normalize(r.bucket());

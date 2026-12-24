@@ -64,6 +64,13 @@ class PredictionTest {
     }
 
     @Test
+    void twoFansCanPredictTheSameOver() throws Exception {
+        String json = "{\"innings\":1,\"over\":9,\"bucket\":\"6-10\"}";
+        predict(fanToken("two-a@test.com"), json).andExpect(status().isCreated());
+        predict(fanToken("two-b@test.com"), json).andExpect(status().isCreated());
+    }
+
+    @Test
     void acceptsOnePredictionPerOverAndRejectsBadInput() throws Exception {
         String token = fanToken("p1@test.com");
         predict(token, "{\"innings\":1,\"over\":5,\"bucket\":\"6-10\"}").andExpect(status().isCreated());
@@ -88,7 +95,7 @@ class PredictionTest {
         predict(token, "{\"innings\":1,\"over\":3,\"bucket\":\"6-10\"}").andExpect(status().isCreated());
         for (int b = 1; b <= 6; b++) bowl(1, 3, b, b == 1 ? 3 : 1); // 3+1+1+1+1+1 = 8 runs, so bucket 6-10
         await().atMost(5, SECONDS).untilAsserted(() -> mvc.perform(get("/api/matches/m1/leaderboard"))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.leaderboard[?(@.name=='Fan')].points").value(10)));
+                .andExpect(status().isOk()).andExpect(jsonPath("$.leaderboard[?(@.points > 0)].points").value(10)));
     }
 
     @Test

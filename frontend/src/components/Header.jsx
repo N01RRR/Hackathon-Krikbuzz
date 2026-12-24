@@ -17,6 +17,7 @@ export default function Header() {
     <header>
       <b>Krikbuzz Live</b>
       <Link to="/"><button>Matches</button></Link>
+      <button onClick={() => !requireLogin() && navigate('/profile')}>Profile</button>
       {user?.admin && <Link to="/admin"><button>Admin</button></Link>}
       <button onClick={toggle}>{theme === 'dark' ? '☀️ Light' : '🌙 Dark'}</button>
       <button onClick={onUser}>{user ? 'Log out' : 'Log in'}</button>

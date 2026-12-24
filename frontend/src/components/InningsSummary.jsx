@@ -1,7 +1,6 @@
 export default function InningsSummary({ match, summary }) {
   if (!summary) return null
   const team = [match.home, match.away].find((t) => t.id === summary.teamId)
-  const { top } = summary
   return (
     <div className="panel on summary">
       <h2>Innings {summary.innings} summary</h2>
@@ -11,9 +10,10 @@ export default function InningsSummary({ match, summary }) {
         <div><strong>{summary.fours}</strong>Fours</div>
         <div><strong>{summary.sixes}</strong>Sixes</div>
       </div>
-      <div className="star">
-        {top ? <>⭐ <b>{top.name}</b> top scored with {top.runs} from {top.balls} balls</> : 'No batter has faced a ball'}
-      </div>
+      <h2>Highlights</h2>
+      {summary.highlights.map((h) => (
+        <div className="star" key={h.title}>{h.icon} <b>{h.title}:</b> {h.text}</div>
+      ))}
     </div>
   )
 }

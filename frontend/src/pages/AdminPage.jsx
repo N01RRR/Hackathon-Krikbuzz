@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 import { getJson } from '../api.js'
+import AdminUsers from '../components/AdminUsers.jsx'
 
 const when = (t) => (t ? new Date(t).toLocaleTimeString() : 'not yet')
 
@@ -28,6 +29,7 @@ export default function AdminPage() {
 
   return (
     <section>
+      <AdminUsers />
       <h2>Admin: live feed status</h2>
       <div className="panel on">
         {error && <p className="err" role="alert">{error}</p>}

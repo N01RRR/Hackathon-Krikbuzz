@@ -24,6 +24,8 @@ public class WebConfig implements WebMvcConfigurer, WebSocketConfigurer {
 
     @Override
     public void addCorsMappings(CorsRegistry registry) {
-        registry.addMapping("/api/**").allowedOrigins("http://localhost:5173");
+        registry.addMapping("/api/**").allowedOrigins("http://localhost:5173")
+                // Without this only GET, HEAD and POST pass, so the profile PUT and DELETE calls get 403
+                .allowedMethods("GET", "HEAD", "POST", "PUT", "DELETE");
     }
 }

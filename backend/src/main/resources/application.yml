@@ -16,7 +16,7 @@ spring:
   task:
     scheduling:
       pool:
-        size: 2
+        size: 3
   http:
     client:
       connect-timeout: 5s
@@ -34,6 +34,7 @@ sportmonks:
 auth:
   jwt-secret: ${JWT_SECRET:}                      # at least 32 characters
   jwt-minutes: 60
+  remember-days: 7                                # login length with "Remember me"
   require-email-confirmation: ${REQUIRE_EMAIL_CONFIRMATION:true}
   code-minutes: 10                                # how long an emailed code works
   max-code-attempts: 5                            # wrong tries before a new code is needed
@@ -47,3 +48,26 @@ auth:
     username: ${MAIL_USERNAME:}
     password: ${MAIL_PASSWORD:}
     from: ${MAIL_FROM:}
+
+# "Ask the match". Free-tier providers, both OpenAI-compatible. Leave a key empty to skip that provider.
+ai:
+  questions-per-minute: 6
+  primary:
+    base-url: ${AI_BASE_URL:https://api.groq.com/openai/v1}
+    api-key: ${AI_API_KEY:}
+    model: ${AI_MODEL:openai/gpt-oss-20b}
+  backup:
+    base-url: ${AI_BACKUP_BASE_URL:https://generativelanguage.googleapis.com/v1beta/openai}
+    api-key: ${AI_BACKUP_API_KEY:}
+    model: ${AI_BACKUP_MODEL:gemini-3.1-flash-lite}
+
+# Chat moderation. Uses the same free keys as above, with its own models.
+moderation:
+  primary:
+    base-url: ${ai.primary.base-url}
+    api-key: ${ai.primary.api-key}
+    model: ${MODERATION_MODEL:openai/gpt-oss-120b}
+  backup:
+    base-url: ${ai.backup.base-url}
+    api-key: ${ai.backup.api-key}
+    model: ${MODERATION_BACKUP_MODEL:${ai.backup.model}}

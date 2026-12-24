@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import useMatches from '../hooks/useMatches.js'
+import DemoCard from '../components/DemoCard.jsx'
 import MatchBanner from '../components/MatchBanner.jsx'
-import { getJson } from '../api.js'
+import { getJson, postJson } from '../api.js'
 
 const PAGE_SIZE = 10
 
@@ -22,6 +23,9 @@ export default function MatchesPage() {
   const [status, setStatus] = useState({ loading: true, error: '' })
   const [moreLoading, setMoreLoading] = useState(false)
   const [attempt, setAttempt] = useState(0)
+  const [notice, setNotice] = useState('')
+  const search = useRef(query)
+  search.current = query
 
   const fetchPage = useCallback(
     (offset) => getJson(`/api/history/matches?limit=${PAGE_SIZE}&offset=${offset}&query=${encodeURIComponent(query.trim())}`),
@@ -46,12 +50,43 @@ export default function MatchesPage() {
     }
   }, [fetchPage, attempt, query])
 
-  const loadMore = () => {
+  useEffect(() => setNotice(''), [query])
+
+  // Reads the list again from the top, so newly saved matches cannot cause repeats or gaps.
+  const readFirst = async (count) => {
+    let items = []
+    let r
+    do {
+      r = await fetchPage(items.length)
+      items = [...items, ...r.matches]
+    } while (items.length < count && r.hasMore)
+    return { items, total: r.total, hasMore: r.hasMore }
+  }
+
+  const loadMore = async () => {
+    const asked = query
+    const shown = history.items.length
     setMoreLoading(true)
-    fetchPage(history.items.length)
-      .then((r) => setHistory((h) => ({ items: [...h.items, ...r.matches], total: r.total, hasMore: r.hasMore })))
-      .catch((e) => setStatus((s) => ({ ...s, error: e.message })))
-      .finally(() => setMoreLoading(false))
+    setNotice('')
+    try {
+      let message = ''
+      // Everything saved is already on screen: ask the server to fetch more from the provider.
+      if (!history.hasMore) {
+        const { saved, error } = await postJson('/api/history/load-more', undefined, { auth: false })
+        if (error) message = 'Couldn’t fetch more matches right now. Try again later.'
+        else if (saved < 0) message = 'More matches were just requested. Try again in a minute.'
+        else if (saved === 0) message = 'There are no more completed matches to load.'
+      }
+      const next = await readFirst(shown + PAGE_SIZE)
+      if (search.current === asked) {
+        setHistory(next)
+        setNotice(message)
+      }
+    } catch (e) {
+      setNotice(`Couldn’t load more matches. ${e.message}`)
+    } finally {
+      setMoreLoading(false)
+    }
   }
 
   return (
@@ -119,9 +154,12 @@ export default function MatchesPage() {
       {!status.loading && history.items.length > 0 && (
         <div className="row between">
           <span className="mute">Showing {history.items.length} of {history.total}</span>
-          {history.hasMore && <button onClick={loadMore} disabled={moreLoading}>{moreLoading ? 'Loading…' : 'Load more'}</button>}
+          {(history.hasMore || !query.trim()) && <button onClick={loadMore} disabled={moreLoading}>{moreLoading ? 'Loading…' : 'Load more'}</button>}
         </div>
       )}
+      {notice && <p className="mute" role="status">{notice}</p>}
+
+      <DemoCard />
     </section>
   )
 }

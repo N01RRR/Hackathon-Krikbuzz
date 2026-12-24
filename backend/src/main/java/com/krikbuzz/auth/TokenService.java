@@ -20,12 +20,14 @@ public class TokenService {
         this.props = props;
     }
 
-    public String issue(AppUser u) {
+    /** "Remember me" tokens last for days, the others for jwt-minutes. */
+    public String issue(AppUser u, boolean remember) {
         Instant now = Instant.now();
         JwtClaimsSet claims = JwtClaimsSet.builder()
                 .subject(u.id().toString())
                 .issuedAt(now)
-                .expiresAt(now.plus(props.jwtMinutes(), ChronoUnit.MINUTES))
+                .expiresAt(remember ? now.plus(props.rememberDays(), ChronoUnit.DAYS)
+                        : now.plus(props.jwtMinutes(), ChronoUnit.MINUTES))
                 .claim("role", u.role())
                 .claim("email", u.email())
                 .claim("name", u.name())

@@ -39,3 +39,18 @@ create table if not exists history_balls (
   data_json clob not null,
   primary key (match_id, seq)
 );
+
+create table if not exists demo_state (id integer primary key, source_id varchar(100) not null, started_at bigint not null);
+create table if not exists history_pruned (id varchar(100) primary key, starts_at timestamp with time zone);
+
+alter table app_users add column if not exists uid bigint generated always as identity (start with 10000001);
+alter table app_users add column if not exists username varchar(40);
+alter table app_users add column if not exists avatar_v bigint;
+create table if not exists user_avatars (
+  user_id uuid primary key references app_users(id) on delete cascade,
+  content_type varchar(40) not null,
+  data varbinary(20480) not null
+);
+alter table app_users add column if not exists blocked boolean not null default false;
+alter table app_users add column if not exists last_seen_at timestamp with time zone;
+create table if not exists deleted_accounts (email_hash varchar(64) primary key, uid bigint not null);

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
+import useDemoMatch from '../hooks/useDemoMatch.js'
 import useMatches from '../hooks/useMatches.js'
 import useMatchFeed from '../hooks/useMatchFeed.js'
 import usePredictions from '../hooks/usePredictions.js'
@@ -17,10 +18,12 @@ const TABS = [['live', 'Live'], ['pred', 'Predict'], ['chat', 'Chat'], ['ask', '
 export default function MatchCentrePage() {
   const { id } = useParams()
   const { user } = useAuth()
-  const { loading, matches } = useMatches()
-  const match = matches.find((m) => m.id === id)
-  const { balls, connection, error, catchUp, liveBoard } = useMatchFeed(id)
-  const predictions = usePredictions(id, user?.id, liveBoard)
+  const live = useMatches()
+  const demo = useDemoMatch(id === 'demo')
+  const loading = id === 'demo' ? demo.loading : live.loading
+  const match = id === 'demo' ? demo.match : live.matches.find((m) => m.id === id)
+  const { balls, connection, error, catchUp, liveBoard, chat, cycle } = useMatchFeed(id)
+  const predictions = usePredictions(id, user?.id, liveBoard, cycle)
   const [tab, setTab] = useState('live')
   const snap = useMemo(() => (match ? derive(balls, match) : null), [balls, match])
 
@@ -32,6 +35,11 @@ export default function MatchCentrePage() {
   return (
     <section>
       <h2>{match.home.name} vs {match.away.name}</h2>
+      {id === 'demo' && (
+        <div className="banner" role="status">
+          <b>{match.status === 'Finished' ? match.note : 'Demo match'}</b> · {match.status}. It replays in a loop, with a new chat and leaderboard each time.
+        </div>
+      )}
       {snap.empty ? (
         <div className="panel on" role="status">
           <b>Waiting for the first ball.</b>
@@ -56,8 +64,8 @@ export default function MatchCentrePage() {
         <PredictionPanel target={snap.nextOver} mine={predictions.mine} board={predictions.board}
           error={predictions.error} onPredict={predictions.predict} active={tab === 'pred'} />
         <div>
-          <ChatPanel active={tab === 'chat'} />
-          <AskPanel snap={snap} active={tab === 'ask'} />
+          <ChatPanel matchId={id} messages={chat} active={tab === 'chat'} />
+          <AskPanel matchId={id} active={tab === 'ask'} />
         </div>
       </div>
     </section>
