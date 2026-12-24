@@ -35,6 +35,20 @@ public class BallStore {
         return (int) balls.stream().filter(b -> b.matchId().equals(matchId)).count();
     }
 
+    public synchronized Optional<Ball> last(String matchId) {
+        for (int i = balls.size() - 1; i >= 0; i--) if (balls.get(i).matchId().equals(matchId)) return Optional.of(balls.get(i));
+        return Optional.empty();
+    }
+
+    /** True once any delivery of that over has been bowled, which is when predictions for it lock. */
+    public synchronized boolean hasBall(String matchId, int innings, int over) {
+        return balls.stream().anyMatch(b -> b.matchId().equals(matchId) && b.innings() == innings && b.over() == over);
+    }
+
+    public synchronized List<Ball> over(String matchId, int innings, int over) {
+        return balls.stream().filter(b -> b.matchId().equals(matchId) && b.innings() == innings && b.over() == over).toList();
+    }
+
     public void onBall(Consumer<Ball> listener) {
         listeners.add(listener);
     }

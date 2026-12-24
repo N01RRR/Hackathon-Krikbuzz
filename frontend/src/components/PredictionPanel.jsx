@@ -1,39 +1,57 @@
 import { useAuth } from '../context/AuthContext.jsx'
 
-const BUCKETS = ['0–5 runs', '6–10 runs', '11+ runs']
+const BUCKETS = ['0-5', '6-10', '11+']
+const LABELS = { '0-5': '0–5 runs', '6-10': '6–10 runs', '11+': '11+ runs' }
 
-export default function PredictionPanel({ snap, preds, onPredict, active }) {
+export default function PredictionPanel({ target, mine, board, error, onPredict, active }) {
   const { user, requireLogin } = useAuth()
-  const closed = snap.predictKey == null
-  const chosen = closed ? null : preds[snap.predictKey]
+  const chosen = target && mine.find((p) => p.innings === target.innings && p.over === target.over)
+  const total = mine.reduce((n, p) => n + (p.points || 0), 0)
+  const scored = mine.filter((p) => p.points != null)
+  const lastScored = scored[scored.length - 1]
 
   return (
     <div className={`panel${active ? ' on' : ''}`}>
-      <h2>{closed ? 'Predictions closed' : `Predict over ${snap.predictOver + 1}`}</h2>
+      <h2>{target ? `Predict over ${target.over}` : 'Predictions closed'}</h2>
       <p className="mute">
-        {closed
-          ? snap.predictClosedReason
-          : `Locks when the over starts. 10 points if right, 3 for the next bucket. One prediction per over.`}
+        {target
+          ? 'Locks when the over starts. 10 points if right, 3 for the next bucket. One prediction per over.'
+          : 'Predictions are only for limited-overs matches, and close after the final over.'}
       </p>
       <div className="row">
-        {BUCKETS.map((label, i) => (
+        {BUCKETS.map((b) => (
           <button
-            key={label}
-            className={chosen === i ? 'go' : ''}
-            disabled={closed || chosen != null}
-            onClick={() => !requireLogin() && onPredict(snap.predictKey, i)}
+            key={b}
+            className={chosen?.bucket === b ? 'go' : ''}
+            disabled={!target || !!chosen}
+            onClick={() => !requireLogin() && onPredict(target.innings, target.over, b)}
           >
-            {label}
+            {LABELS[b]}
           </button>
         ))}
       </div>
-      <p role="status">{snap.lastMsg}</p>
-      <h2>Leaderboard</h2>
-      {user ? (
-        <ul><li><b>1</b><span>{user.name} (you)</span><b className="push">{snap.points}</b></li></ul>
-      ) : (
-        <p className="mute">Log in to predict. A shared leaderboard arrives with accounts in Task 3.</p>
+      {error && <p className="err" role="alert">{error}</p>}
+      {user && (
+        <p role="status">
+          Your points: <b>{total}</b>
+          {lastScored && ` (over ${lastScored.over}: ${lastScored.points} points)`}
+        </p>
       )}
+      <h2>Leaderboard</h2>
+      {board.length === 0 ? (
+        <p className="mute">No scored predictions yet. Predict an over to get on the board.</p>
+      ) : (
+        <ul>
+          {board.map((r) => (
+            <li key={r.userId}>
+              <b>{r.rank}</b>
+              <span>{r.name}{user?.id === r.userId ? ' (you)' : ''}</span>
+              <b className="push">{r.points}</b>
+            </li>
+          ))}
+        </ul>
+      )}
+      {!user && <p className="mute">Log in to make predictions.</p>}
     </div>
   )
 }

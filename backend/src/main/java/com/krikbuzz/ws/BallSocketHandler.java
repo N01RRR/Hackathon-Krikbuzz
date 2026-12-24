@@ -19,8 +19,9 @@ import org.springframework.web.socket.handler.TextWebSocketHandler;
 import org.springframework.web.util.UriComponentsBuilder;
 
 /**
- * /ws?matchId=demo&since=42. On connect the client first receives every ball after "since", in order,
- * then live balls. A ball can arrive twice around the handover, so clients ignore seq <= lastSeq.
+ * /ws?matchId=123&since=42. On connect the client first receives every ball after "since", in order,
+ * then live messages. A ball can arrive twice around the handover, so clients ignore seq <= lastSeq.
+ * Other message types (for example "leaderboard") are sent with publish().
  */
 @Component
 public class BallSocketHandler extends TextWebSocketHandler {
@@ -30,7 +31,7 @@ public class BallSocketHandler extends TextWebSocketHandler {
 
     public BallSocketHandler(BallStore store) {
         this.store = store;
-        store.onBall(this::broadcast);
+        store.onBall(ball -> publish(ball.matchId(), ball));
     }
 
     @Override
@@ -53,17 +54,18 @@ public class BallSocketHandler extends TextWebSocketHandler {
         sessions.remove(session);
     }
 
-    private synchronized void broadcast(Ball ball) {
-        sessions.forEach((s, matchId) -> {
-            if (matchId.equals(ball.matchId())) send(s, ball);
+    /** Sends one JSON message to every fan watching the match. */
+    public synchronized void publish(String matchId, Object message) {
+        sessions.forEach((s, id) -> {
+            if (id.equals(matchId)) send(s, message);
         });
     }
 
-    private void send(WebSocketSession session, Ball ball) {
+    private void send(WebSocketSession session, Object message) {
         try {
             synchronized (session) {
                 session.sendMessage(
-                        new TextMessage(Objects.requireNonNull(mapper.writeValueAsString(ball))));
+                        new TextMessage(Objects.requireNonNull(mapper.writeValueAsString(message))));
             }
         } catch (IOException e) {
             sessions.remove(session);

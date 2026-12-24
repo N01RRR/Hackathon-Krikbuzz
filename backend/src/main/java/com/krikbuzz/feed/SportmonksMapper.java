@@ -95,8 +95,8 @@ public final class SportmonksMapper {
         } catch (NumberFormatException e) {
             return null;
         }
-        int over = n.intValue();
-        int inOver = n.subtract(BigDecimal.valueOf(over)).movePointRight(1).intValue();
+        int over = n.intValue() + 1; // 1-based: 0.1 is over 1, ball 1
+        int inOver = n.subtract(BigDecimal.valueOf(n.intValue())).movePointRight(1).intValue();
 
         String sb = b.path("scoreboard").asText("S1").replaceAll("\\D", "");
         int innings = sb.isEmpty() ? 1 : Integer.parseInt(sb);

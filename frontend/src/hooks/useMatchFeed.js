@@ -3,11 +3,13 @@ import { getJson } from '../api.js'
 
 // Loads every ball so far, then follows the WebSocket. After a drop it reconnects with the last seq,
 // and the server replays every missed ball in order before sending live ones.
+// The same socket also carries "leaderboard" messages, which are returned as liveBoard.
 export default function useMatchFeed(matchId) {
   const [balls, setBalls] = useState([])
   const [connection, setConnection] = useState('connecting')
   const [error, setError] = useState(null)
   const [catchUp, setCatchUp] = useState(0)
+  const [liveBoard, setLiveBoard] = useState(null)
   const lastSeq = useRef(0)
 
   useEffect(() => {
@@ -19,10 +21,11 @@ export default function useMatchFeed(matchId) {
     lastSeq.current = 0
     setBalls([])
     setError(null)
+    setLiveBoard(null)
 
     const add = (incoming) => {
       const fresh = incoming.filter((b) => b.seq > lastSeq.current)
-      if (!fresh.length) return
+      if (!fresh.length) return 0
       lastSeq.current = fresh[fresh.length - 1].seq
       setBalls((prev) => [...prev, ...fresh])
       return fresh.length
@@ -38,8 +41,11 @@ export default function useMatchFeed(matchId) {
       }
       ws.onmessage = (e) => {
         const msg = JSON.parse(e.data)
-        if (msg.type === 'ball' && add([msg]) && dropped) replayed++
-        if (replayed) setCatchUp(replayed)
+        if (msg.type === 'ball' && add([msg]) && dropped) {
+          replayed++
+          setCatchUp(replayed)
+        }
+        if (msg.type === 'leaderboard') setLiveBoard(msg.leaderboard)
       }
       ws.onclose = () => {
         if (closed) return
@@ -65,5 +71,5 @@ export default function useMatchFeed(matchId) {
     }
   }, [matchId])
 
-  return { balls, connection, error, catchUp }
+  return { balls, connection, error, catchUp, liveBoard }
 }

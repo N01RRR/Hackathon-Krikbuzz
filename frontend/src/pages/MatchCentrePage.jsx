@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext.jsx'
 import useMatches from '../hooks/useMatches.js'
 import useMatchFeed from '../hooks/useMatchFeed.js'
+import usePredictions from '../hooks/usePredictions.js'
 import { derive } from '../lib/derive.js'
 import Scoreboard from '../components/Scoreboard.jsx'
 import InningsSummary from '../components/InningsSummary.jsx'
@@ -14,12 +16,13 @@ const TABS = [['live', 'Live'], ['pred', 'Predict'], ['chat', 'Chat'], ['ask', '
 
 export default function MatchCentrePage() {
   const { id } = useParams()
+  const { user } = useAuth()
   const { loading, matches } = useMatches()
   const match = matches.find((m) => m.id === id)
-  const { balls, connection, error, catchUp } = useMatchFeed(id)
-  const [preds, setPreds] = useState({})
+  const { balls, connection, error, catchUp, liveBoard } = useMatchFeed(id)
+  const predictions = usePredictions(id, user?.id, liveBoard)
   const [tab, setTab] = useState('live')
-  const snap = useMemo(() => (match ? derive(balls, match, preds) : null), [balls, match, preds])
+  const snap = useMemo(() => (match ? derive(balls, match) : null), [balls, match])
 
   if (loading) return <p className="panel on" role="status">Loading match…</p>
   if (!match)
@@ -50,8 +53,8 @@ export default function MatchCentrePage() {
             <BallFeed balls={balls} />
           </div>
         </div>
-        <PredictionPanel snap={snap} preds={preds} active={tab === 'pred'}
-          onPredict={(key, bucket) => setPreds((p) => ({ ...p, [key]: bucket }))} />
+        <PredictionPanel target={snap.nextOver} mine={predictions.mine} board={predictions.board}
+          error={predictions.error} onPredict={predictions.predict} active={tab === 'pred'} />
         <div>
           <ChatPanel active={tab === 'chat'} />
           <AskPanel snap={snap} active={tab === 'ask'} />
