@@ -1,6 +1,7 @@
 package com.krikbuzz.feed;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.krikbuzz.history.HistorySyncService;
 import com.krikbuzz.match.BallStore;
 import com.krikbuzz.match.MatchSummary;
 import java.time.Instant;
@@ -24,6 +25,7 @@ public class LiveFeedService {
 
     private final SportmonksClient client;
     private final BallStore store;
+    private final HistorySyncService history;
 
     private volatile List<MatchSummary> matches; // null until the first successful poll
     private volatile String lastError;
@@ -31,9 +33,10 @@ public class LiveFeedService {
     private volatile Instant lastBallsPoll;
     private volatile JsonNode lastRawBalls;
 
-    public LiveFeedService(SportmonksClient client, BallStore store) {
+    public LiveFeedService(SportmonksClient client, BallStore store, HistorySyncService history) {
         this.client = client;
         this.store = store;
+        this.history = history;
     }
 
     @Scheduled(initialDelay = 1000, fixedDelayString = "${sportmonks.poll-matches-ms:10000}")
@@ -43,6 +46,11 @@ public class LiveFeedService {
             JsonNode root = client.get("/livescores", "localteam,visitorteam,runs");
             List<MatchSummary> list = new ArrayList<>();
             for (JsonNode f : SportmonksMapper.items(root)) list.add(SportmonksMapper.match(f));
+            java.util.Set<String> nowLive = list.stream().map(MatchSummary::id).collect(java.util.stream.Collectors.toSet());
+            List<MatchSummary> before = matches;
+            if (before != null && before.stream().anyMatch(old -> old.live() && !nowLive.contains(old.id()))) {
+                history.requestSync(); // a live match just ended: save it to the archive soon
+            }
             matches = list;
             lastError = null;
             lastMatchesPoll = Instant.now();

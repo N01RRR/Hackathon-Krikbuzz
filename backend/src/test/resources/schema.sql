@@ -23,3 +23,19 @@ create table if not exists predictions (
   created_at timestamp with time zone default current_timestamp,
   unique (match_id, user_id, innings_no, over_no)
 );
+
+create table if not exists history_matches (
+  id varchar(100) primary key,
+  starts_at timestamp with time zone,
+  search_text varchar(4000) not null,
+  summary_json clob not null,
+  ball_count integer not null default 0,
+  saved_at timestamp with time zone default current_timestamp
+);
+
+create table if not exists history_balls (
+  match_id varchar(100) not null references history_matches(id) on delete cascade,
+  seq bigint not null,
+  data_json clob not null,
+  primary key (match_id, seq)
+);

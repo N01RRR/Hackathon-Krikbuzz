@@ -1,6 +1,7 @@
 package com.krikbuzz.feed;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicLong;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
@@ -26,9 +27,18 @@ public class SportmonksClient {
     }
 
     public JsonNode get(String path, String include) {
+        return get(path, include, Map.of());
+    }
+
+    public JsonNode get(String path, String include, Map<String, String> queryParams) {
         calls.incrementAndGet();
         return http.get()
-                .uri(u -> u.path(path).queryParam("api_token", token).queryParam("include", include).build())
+                .uri(u -> {
+                    var uri = u.path(path).queryParam("api_token", token);
+                    if (include != null && !include.isBlank()) uri.queryParam("include", include);
+                    queryParams.forEach((name, value) -> uri.queryParam(name, value));
+                    return uri.build();
+                })
                 .retrieve()
                 .body(JsonNode.class);
     }

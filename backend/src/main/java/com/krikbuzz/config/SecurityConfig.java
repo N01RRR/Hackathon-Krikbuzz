@@ -69,6 +69,8 @@ public class SecurityConfig {
                 .requestMatchers("/api/health", "/actuator/health", "/ws").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/matches", "/api/matches/*", "/api/matches/*/balls",
                         "/api/matches/*/leaderboard").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/history/matches", "/api/history/matches/*",
+                        "/api/history/matches/*/balls").permitAll()
                 // Account endpoints
                 .requestMatchers(HttpMethod.POST, "/api/auth/signup", "/api/auth/login", "/api/auth/verify",
                         "/api/auth/resend-confirmation").permitAll()

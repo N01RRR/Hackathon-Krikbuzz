@@ -1,2 +1,7 @@
-/* Matches list page. */
+/* Matches list page: live matches and the archive of completed matches. */
 .ban { display: block; width: 100%; border-radius: 8px; margin-bottom: 10px; }
+.gap { margin-top: 28px; }
+.search { display: block; margin-bottom: 10px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.result { display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; margin: 10px 0; font-variant-numeric: tabular-nums; }
+.result b { text-align: right; }

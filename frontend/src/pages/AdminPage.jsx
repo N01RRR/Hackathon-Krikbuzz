@@ -8,11 +8,15 @@ const when = (t) => (t ? new Date(t).toLocaleTimeString() : 'not yet')
 export default function AdminPage() {
   const { user, ready } = useAuth()
   const [status, setStatus] = useState(null)
+  const [archive, setArchive] = useState(null)
   const [error, setError] = useState(null)
 
   useEffect(() => {
     if (!user?.admin) return
-    const load = () => getJson('/api/feed/status').then(setStatus).catch((e) => setError(e.message))
+    const load = () => {
+      getJson('/api/feed/status').then(setStatus).catch((e) => setError(e.message))
+      getJson('/api/feed/history').then(setArchive).catch(() => {})
+    }
     load()
     const t = setInterval(load, 5000)
     return () => clearInterval(t)
@@ -36,6 +40,7 @@ export default function AdminPage() {
             <li><b>Last match list refresh:</b> {when(status.lastMatchesPoll)}</li>
             <li><b>Last ball refresh:</b> {when(status.lastBallsPoll)}</li>
             <li><b>Last error:</b> {status.lastError || 'none'}</li>
+            {archive && <li><b>Archive:</b> last sync {when(archive.lastSync)}, saved {archive.lastSavedInRound} in the last round, looking back {archive.windowDays} days{archive.lastError ? `, error: ${archive.lastError}` : ''}</li>}
           </ul>
         )}
       </div>

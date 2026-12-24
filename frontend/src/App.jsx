@@ -5,6 +5,7 @@ import AuthDialog from './components/AuthDialog.jsx'
 import MatchesPage from './pages/MatchesPage.jsx'
 import MatchCentrePage from './pages/MatchCentrePage.jsx'
 import AdminPage from './pages/AdminPage.jsx'
+import HistoryMatchPage from './pages/HistoryMatchPage.jsx'
 
 export default function App() {
   return (
@@ -14,6 +15,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<MatchesPage />} />
           <Route path="/matches/:id" element={<MatchCentrePage />} />
+          <Route path="/history/:id" element={<HistoryMatchPage />} />
           <Route path="/admin" element={<AdminPage />} />
           <Route path="*" element={<p className="panel on">Page not found.</p>} />
         </Routes>

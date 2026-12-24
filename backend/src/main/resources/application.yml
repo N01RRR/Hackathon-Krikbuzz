@@ -27,6 +27,9 @@ sportmonks:
   base-url: https://cricket.sportmonks.com/api/v2.0
   poll-matches-ms: 10000   # live match list
   poll-balls-ms: 5000      # ball-by-ball for each live match
+  history-days: 30         # how far back the archive looks for finished matches
+  history-batch: 10        # matches saved per sync round (protects the API allowance)
+  history-sync-ms: 300000  # archive sync every 5 minutes
 
 auth:
   jwt-secret: ${JWT_SECRET:}                      # at least 32 characters

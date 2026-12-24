@@ -56,3 +56,43 @@ export function derive(balls, match) {
     summary, nextOver, seq: last.seq, oversLimit: match.maxOvers,
   }
 }
+
+// Full scorecard of every innings: batting rows, bowling figures and extras, worked out from the balls.
+// Notes: "out" means a wicket fell on that batter's ball. Bowling runs include extras off that bowler.
+export function scorecard(balls) {
+  const byInnings = new Map()
+  for (const b of balls) {
+    if (!byInnings.has(b.innings)) byInnings.set(b.innings, [])
+    byInnings.get(b.innings).push(b)
+  }
+  return [...byInnings.entries()]
+    .sort((a, b) => a[0] - b[0])
+    .map(([innings, list]) => {
+      const bat = new Map()
+      const bowl = new Map()
+      let extras = 0
+      for (const b of list) {
+        const s = bat.get(b.batter) || { name: b.batter, runs: 0, balls: 0, fours: 0, sixes: 0, out: false }
+        bat.set(b.batter, s)
+        s.runs += b.batRuns
+        if (b.legal) s.balls++
+        if (b.four) s.fours++
+        if (b.six) s.sixes++
+        if (b.wicket) s.out = true
+        const w = bowl.get(b.bowler) || { name: b.bowler, legal: 0, runs: 0, wickets: 0 }
+        bowl.set(b.bowler, w)
+        if (b.legal) w.legal++
+        w.runs += b.runs
+        if (b.wicket) w.wickets++
+        extras += b.runs - b.batRuns
+      }
+      return {
+        innings, teamId: list[0].teamId, ...inningsTotals(list), extras,
+        batting: [...bat.values()].map((s) => ({ ...s, strikeRate: s.balls ? ((s.runs * 100) / s.balls).toFixed(1) : '0.0' })),
+        bowling: [...bowl.values()].map((w) => ({
+          name: w.name, overs: overText(w.legal), runs: w.runs, wickets: w.wickets,
+          economy: w.legal ? ((w.runs * 6) / w.legal).toFixed(1) : '0.0',
+        })),
+      }
+    })
+}
