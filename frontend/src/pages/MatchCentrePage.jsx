@@ -7,6 +7,7 @@ import useMatchFeed from '../hooks/useMatchFeed.js'
 import usePredictions from '../hooks/usePredictions.js'
 import { derive } from '../lib/derive.js'
 import Scoreboard from '../components/Scoreboard.jsx'
+import MatchBanner from '../components/MatchBanner.jsx'
 import InningsSummary from '../components/InningsSummary.jsx'
 import BallFeed from '../components/BallFeed.jsx'
 import PredictionPanel from '../components/PredictionPanel.jsx'
@@ -35,6 +36,7 @@ export default function MatchCentrePage() {
   return (
     <section>
       <h2>{match.home.name} vs {match.away.name}</h2>
+      <MatchBanner match={match} />
       {id === 'demo' && (
         <div className="banner" role="status">
           <b>{match.status === 'Finished' ? match.note : 'Demo match'}</b> · {match.status}. It replays in a loop, with a new chat and leaderboard each time.

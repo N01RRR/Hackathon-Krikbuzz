@@ -85,6 +85,7 @@ public class SecurityConfig {
                         "/api/matches/*/leaderboard").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/history/matches", "/api/history/matches/*",
                         "/api/history/matches/*/balls").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/teams/logos").permitAll()
                 // "Load more" on the home page (rate limited in HistorySyncService)
                 .requestMatchers(HttpMethod.POST, "/api/history/load-more").permitAll()
                 // Profile pictures appear next to names in chat and leaderboards

@@ -106,7 +106,7 @@ export default function MatchesPage() {
       )}
       {matches.map((m) => (
         <div className="panel on" key={m.id}>
-          <MatchBanner home={m.home} away={m.away} />
+          <MatchBanner match={m} />
           <div className="row between">
             <div>
               <b>{m.home.name} vs {m.away.name}</b>
@@ -143,6 +143,7 @@ export default function MatchesPage() {
             </span>
             <span className="mute">{m.status || 'Finished'}</span>
           </div>
+          <MatchBanner match={m} />
           <div className="result">
             <span>{m.home.name}</span><b>{teamScore(m, m.home.id)}</b>
             <span>{m.away.name}</span><b>{teamScore(m, m.away.id)}</b>

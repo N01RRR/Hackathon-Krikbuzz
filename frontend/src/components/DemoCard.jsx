@@ -10,7 +10,7 @@ export default function DemoCard() {
       <h2 className="gap">Demo match</h2>
       {match ? (
         <div className="panel on">
-          <MatchBanner home={match.home} away={match.away} />
+          <MatchBanner match={match} />
           <div className="row between">
             <div>
               <b>{match.home.name} vs {match.away.name}</b>

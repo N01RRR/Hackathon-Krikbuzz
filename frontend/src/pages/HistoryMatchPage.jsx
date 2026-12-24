@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { getJson } from '../api.js'
 import { derive, scorecard } from '../lib/derive.js'
 import Scoreboard from '../components/Scoreboard.jsx'
+import MatchBanner from '../components/MatchBanner.jsx'
 import BallFeed from '../components/BallFeed.jsx'
 import AskPanel from '../components/AskPanel.jsx'
 import ScorecardPanel from '../components/ScorecardPanel.jsx'
@@ -40,6 +41,7 @@ export default function HistoryMatchPage() {
     <section>
       <p><Link to="/">← All matches</Link></p>
       <h2>{match.home.name} vs {match.away.name}</h2>
+      <MatchBanner match={match} />
       <p className="mute">{[match.type, match.status, match.startsAt && new Date(match.startsAt).toLocaleDateString()].filter(Boolean).join(' · ')}</p>
       {match.note && <div className="banner" role="status"><b>{match.note}</b></div>}
       <div className="panel on">
