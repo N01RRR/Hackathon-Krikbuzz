@@ -2,6 +2,12 @@ server:
   port: 8080
 
 spring:
+  autoconfigure:
+    # Redis is set up by Cluster, only when REDIS_URL is given.
+    exclude:
+      - org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration
+      - org.springframework.boot.autoconfigure.data.redis.RedisReactiveAutoConfiguration
+      - org.springframework.boot.autoconfigure.data.redis.RedisRepositoriesAutoConfiguration
   config:
     # Reads values such as SPORTMONKS_TOKEN and DB_URL from a .env file (repo root or backend folder).
     import:
@@ -35,7 +41,7 @@ auth:
   jwt-secret: ${JWT_SECRET:}                      # at least 32 characters
   jwt-minutes: 60
   remember-days: 7                                # login length with "Remember me"
-  require-email-confirmation: ${REQUIRE_EMAIL_CONFIRMATION:true}
+  require-email-confirmation: ${REQUIRE_EMAIL_CONFIRMATION:false}
   code-minutes: 10                                # how long an emailed code works
   max-code-attempts: 5                            # wrong tries before a new code is needed
   resend-seconds: 30                              # minimum wait between emails
@@ -71,3 +77,19 @@ moderation:
     base-url: ${ai.backup.base-url}
     api-key: ${ai.backup.api-key}
     model: ${MODERATION_BACKUP_MODEL:${ai.backup.model}}
+
+# One line of AI commentary for every ball. Same free keys as above; without a key the plain line is kept.
+commentary:
+  enabled: true
+  primary:
+    base-url: ${ai.primary.base-url}
+    api-key: ${ai.primary.api-key}
+    model: ${COMMENTARY_MODEL:openai/gpt-oss-20b}
+  backup:
+    base-url: ${ai.backup.base-url}
+    api-key: ${ai.backup.api-key}
+    model: ${COMMENTARY_BACKUP_MODEL:${ai.backup.model}}
+
+# Only needed to run more than one instance. Empty = single instance, no Redis.
+cluster:
+  redis-url: ${REDIS_URL:}

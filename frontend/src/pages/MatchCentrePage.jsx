@@ -39,7 +39,7 @@ export default function MatchCentrePage() {
       <MatchBanner match={match} />
       {id === 'demo' && (
         <div className="banner" role="status">
-          <b>{match.status === 'Finished' ? match.note : 'Demo match'}</b> · {match.status}. It replays in a loop, with a new chat and leaderboard each time.
+          <b>{match.status === 'Finished' ? match.note : 'Demo match'}</b> · {match.status}. A new simulated match follows, with a new chat and leaderboard.
         </div>
       )}
       {snap.empty ? (

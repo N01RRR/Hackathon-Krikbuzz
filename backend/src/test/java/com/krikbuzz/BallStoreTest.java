@@ -20,4 +20,26 @@ class BallStoreTest {
         assertEquals(true, store.addIfNew("x1", ball("x")).isEmpty());
         assertEquals(3, store.addIfNew("x3", ball("x")).orElseThrow().seq());
     }
+
+    @Test
+    void numbersCarryOnIntoTheNextDemoMatch() {
+        BallStore store = new BallStore();
+        store.startMatch("demo", 1);
+        store.addIfNew("1|0", ball("demo"));
+        store.addIfNew("1|1", ball("demo"));
+        store.startMatch("demo", 2);
+        assertEquals(3, store.addIfNew("2|0", ball("demo")).orElseThrow().seq());
+        assertEquals(1, store.since("demo", 0).size()); // a newcomer sees the current match
+        assertEquals(2, store.since("demo", 1).size()); // a reconnecting fan misses nothing
+    }
+
+    @Test
+    void aFollowerIgnoresABallItAlreadyHas() {
+        BallStore store = new BallStore();
+        Ball first = ball("x").withSeq(1);
+        store.applyRemote(first);
+        store.applyRemote(first);
+        assertEquals(1, store.since("x", 0).size());
+        assertEquals(1, store.lastSeq("x"));
+    }
 }

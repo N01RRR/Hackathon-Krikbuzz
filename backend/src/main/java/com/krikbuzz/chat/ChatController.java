@@ -1,5 +1,6 @@
 package com.krikbuzz.chat;
 
+import com.krikbuzz.cluster.Cluster;
 import com.krikbuzz.feed.LiveFeedService;
 import com.krikbuzz.profile.ProfileRepository;
 import com.krikbuzz.ws.BallSocketHandler;
@@ -21,15 +22,24 @@ public class ChatController {
     private final ModerationService moderation;
     private final BallSocketHandler socket;
     private final ProfileRepository profiles;
+    private final Cluster cluster;
     private final RateLimiter limiter = new RateLimiter(5, 10_000);
 
     public ChatController(LiveFeedService feed, ChatStore store, ModerationService moderation, BallSocketHandler socket,
-                          ProfileRepository profiles) {
+                          ProfileRepository profiles, Cluster cluster) {
+        this.cluster = cluster;
         this.profiles = profiles;
         this.feed = feed;
         this.store = store;
         this.moderation = moderation;
         this.socket = socket;
+    }
+
+    /** The route from the problem statement: the match comes from the path, the body is just {"text": ...}. */
+    @PostMapping("/api/matches/{id}/chat")
+    public ResponseEntity<?> sendToMatch(@PathVariable String id, @RequestBody ChatRequest r,
+                                         @AuthenticationPrincipal Jwt jwt) {
+        return send(new ChatRequest(id, r.text()), jwt);
     }
 
     /** matchId defaults to "demo", like the WebSocket. Blocked messages count towards the limit too. */
@@ -40,7 +50,7 @@ public class ChatController {
         if (text.isEmpty() || text.length() > 200) return error(400, "Write a message of up to 200 characters.", "INVALID");
         if (!matchId.equals("demo") && feed.match(matchId).isEmpty()) return error(404, "This match is not live right now.", "NOT_LIVE");
 
-        long wait = limiter.tryAcquire(jwt.getSubject(), System.currentTimeMillis());
+        long wait = waitSeconds(jwt.getSubject());
         if (wait > 0) {
             return ResponseEntity.status(429).header("Retry-After", String.valueOf(wait))
                     .body(Map.of("error", "Too fast. Wait " + wait + " seconds.", "code", "RATE_LIMITED"));
@@ -55,6 +65,18 @@ public class ChatController {
         store.add(message);
         socket.publish(matchId, message);
         return ResponseEntity.status(201).body(message);
+    }
+
+    /** 5 messages per 10 seconds, counted across all instances when Redis is in use. */
+    private long waitSeconds(String user) {
+        if (cluster.enabled()) {
+            try {
+                return (cluster.limit("chat:" + user, 5, 10_000) + 999) / 1000;
+            } catch (Exception e) {
+                // Redis is unreachable: count on this instance only.
+            }
+        }
+        return limiter.tryAcquire(user, System.currentTimeMillis());
     }
 
     private ProfileRepository.Profile profile(String subject) {

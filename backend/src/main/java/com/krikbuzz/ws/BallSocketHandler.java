@@ -3,6 +3,7 @@ package com.krikbuzz.ws;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.krikbuzz.chat.ChatMessage;
 import com.krikbuzz.chat.ChatStore;
+import com.krikbuzz.cluster.Cluster;
 import com.krikbuzz.match.Ball;
 import com.krikbuzz.match.BallStore;
 import java.io.IOException;
@@ -27,13 +28,16 @@ import org.springframework.web.util.UriComponentsBuilder;
  */
 @Component
 public class BallSocketHandler extends TextWebSocketHandler {
+    private static final String SENT = "lastSeqSent";
     private final BallStore store;
+    private final Cluster cluster;
     private final ObjectMapper mapper = new ObjectMapper();
     private final Map<WebSocketSession, String> sessions = new ConcurrentHashMap<>();
 
     private final ChatStore chat;
 
-    public BallSocketHandler(BallStore store, ChatStore chat) {
+    public BallSocketHandler(BallStore store, ChatStore chat, Cluster cluster) {
+        this.cluster = cluster;
         this.store = store;
         this.chat = chat;
         store.onBall(ball -> publish(ball.matchId(), ball));
@@ -49,13 +53,22 @@ public class BallSocketHandler extends TextWebSocketHandler {
         }
         String matchId = params.getFirst("matchId") == null ? "demo" : params.getFirst("matchId");
         long since = params.getFirst("since") == null ? 0 : Long.parseLong(params.getFirst("since"));
+        // The demo plays match after match. A "cycle" message before the current match's first ball tells the
+        // page to drop the older ones. Ball numbers never restart, so "since" works across matches.
         long cycle = store.cycle(matchId);
-        if (cycle != 0) {
-            // A looping match: say which replay this is and send it from the start, as old numbers may repeat.
-            send(session, Map.of("type", "cycle", "cycle", cycle));
-            since = 0;
+        long first = store.firstSeq(matchId);
+        boolean marked = cycle == 0;
+        long sent = since;
+        for (Ball ball : store.since(matchId, since)) {
+            if (!marked && ball.seq() >= first) {
+                send(session, newMatch(cycle, first));
+                marked = true;
+            }
+            send(session, ball);
+            sent = ball.seq();
         }
-        for (Ball b : store.since(matchId, since)) send(session, b);
+        if (!marked) send(session, newMatch(cycle, first));
+        session.getAttributes().put(SENT, sent);
         for (ChatMessage m : chat.recent(matchId)) send(session, m); // clients drop ids they already have
         sessions.put(session, matchId);
     }
@@ -66,11 +79,51 @@ public class BallSocketHandler extends TextWebSocketHandler {
         sessions.remove(session);
     }
 
-    /** Sends one JSON message to every fan watching the match. */
-    public synchronized void publish(String matchId, Object message) {
+    /** Sends one JSON message to every fan watching the match, on this instance and on the others. */
+    public void publish(String matchId, Object message) {
+        publishLocal(matchId, message);
+        if (!cluster.enabled()) return;
+        try {
+            cluster.send(mapper.writeValueAsString(
+                    Map.of("matchId", matchId, "cycle", store.cycle(matchId), "data", message)));
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** Only the fans connected to this instance. */
+    public synchronized void publishLocal(String matchId, Object message) {
         sessions.forEach((s, id) -> {
-            if (id.equals(matchId)) send(s, message);
+            if (!id.equals(matchId)) return;
+            if (message instanceof Ball ball) {
+                // Already included in this fan's replay: do not send it twice.
+                if (s.getAttributes().get(SENT) instanceof Long sent && ball.seq() <= sent) return;
+                s.getAttributes().put(SENT, ball.seq());
+            }
+            send(s, message);
         });
+    }
+
+    /** Tells everyone watching that the demo has started its next match. */
+    public void publishNewMatch(String matchId) {
+        publish(matchId, newMatch(store.cycle(matchId), store.firstSeq(matchId)));
+    }
+
+    private static Map<String, Object> newMatch(long cycle, long firstSeq) {
+        return Map.of("type", "cycle", "cycle", cycle, "firstSeq", firstSeq);
+    }
+
+    public boolean watched(String matchId) {
+        if (hasViewers(matchId)) return true;
+        try {
+            return cluster.watchedAnywhere(matchId);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    public boolean hasViewers(String matchId) {
+        return sessions.containsValue(matchId);
     }
 
     private void send(WebSocketSession session, Object message) {

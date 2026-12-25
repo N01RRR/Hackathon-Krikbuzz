@@ -1,6 +1,7 @@
 package com.krikbuzz.feed;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.krikbuzz.cluster.Cluster;
 import com.krikbuzz.demo.DemoService;
 import com.krikbuzz.history.HistorySyncService;
 import com.krikbuzz.match.BallStore;
@@ -35,8 +36,11 @@ public class LiveFeedService {
     private volatile JsonNode lastRawBalls;
 
     private final DemoService demo;
+    private final Cluster cluster;
 
-    public LiveFeedService(SportmonksClient client, BallStore store, HistorySyncService history, DemoService demo) {
+    public LiveFeedService(SportmonksClient client, BallStore store, HistorySyncService history, DemoService demo,
+                           Cluster cluster) {
+        this.cluster = cluster;
         this.demo = demo;
         this.client = client;
         this.store = store;
@@ -66,7 +70,7 @@ public class LiveFeedService {
     @Scheduled(initialDelay = 3000, fixedDelayString = "${sportmonks.poll-balls-ms:5000}")
     void pollBalls() {
         List<MatchSummary> current = matches;
-        if (!client.configured() || current == null) return;
+        if (!cluster.leader() || !client.configured() || current == null) return;
         for (MatchSummary m : current) {
             if (!m.live()) continue;
             try {

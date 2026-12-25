@@ -8,6 +8,11 @@ public record Ball(String type, long seq, String matchId, int innings, Long team
                    String ball, int runs, int batRuns, boolean legal, boolean wicket, boolean four, boolean six,
                    String label, String batter, String bowler, String line) {
 
+    public Ball withLine(String newLine) {
+        return new Ball(type, seq, matchId, innings, teamId, over, ballInOver, ball, runs, batRuns, legal,
+                wicket, four, six, label, batter, bowler, newLine);
+    }
+
     public Ball withSeq(long newSeq) {
         return new Ball(type, newSeq, matchId, innings, teamId, over, ballInOver, ball, runs, batRuns, legal,
                 wicket, four, six, label, batter, bowler, line);

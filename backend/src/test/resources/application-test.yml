@@ -1,7 +1,7 @@
 # Used only by tests: in-memory H2 instead of Supabase, no emails, no live API calls.
 spring:
   datasource:
-    url: jdbc:h2:mem:krikbuzz;MODE=PostgreSQL;DB_CLOSE_DELAY=-1
+    url: jdbc:h2:mem:${random.uuid};MODE=PostgreSQL;DB_CLOSE_DELAY=-1
     username: sa
     password: ""
   sql:
@@ -14,3 +14,12 @@ auth:
   require-email-confirmation: false
   admin-email: admin@test.local
   admin-password: AdminPass123!
+
+commentary:
+  enabled: false
+
+demo:
+  auto: false
+
+cluster:
+  redis-url: ""

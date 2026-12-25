@@ -54,3 +54,11 @@ create table if not exists user_avatars (
 alter table app_users add column if not exists blocked boolean not null default false;
 alter table app_users add column if not exists last_seen_at timestamp with time zone;
 create table if not exists deleted_accounts (email_hash varchar(64) primary key, uid bigint not null);
+create table if not exists demo_match (id varchar(100) primary key, home_json text, away_json text, max_overs integer);
+create table if not exists demo_balls (seq bigint primary key, data_json text not null);
+create table if not exists balls (match_id varchar(100) not null, seq bigint not null, cycle bigint not null,
+    ball_key varchar(300) not null, data_json text not null,
+    saved_at timestamp with time zone default current_timestamp not null,
+    primary key (match_id, seq), unique (match_id, ball_key));
+create table if not exists chat_messages (id varchar(100) primary key, match_id varchar(100) not null,
+    sent_at bigint not null, data_json text not null);

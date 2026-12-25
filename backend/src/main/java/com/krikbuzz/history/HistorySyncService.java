@@ -1,6 +1,7 @@
 package com.krikbuzz.history;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.krikbuzz.cluster.Cluster;
 import com.krikbuzz.feed.SportmonksClient;
 import com.krikbuzz.feed.SportmonksMapper;
 import com.krikbuzz.match.Ball;
@@ -33,6 +34,7 @@ public class HistorySyncService {
 
     private final SportmonksClient client;
     private final HistoryRepository repo;
+    private final Cluster cluster;
     private final int days;
     private final int batch;
     private volatile Instant syncAfter;
@@ -42,7 +44,8 @@ public class HistorySyncService {
 
     public HistorySyncService(SportmonksClient client, HistoryRepository repo,
                               @Value("${sportmonks.history-days:30}") int days,
-                              @Value("${sportmonks.history-batch:10}") int batch) {
+                              @Value("${sportmonks.history-batch:10}") int batch, Cluster cluster) {
+        this.cluster = cluster;
         this.client = client;
         this.repo = repo;
         this.days = days;
@@ -57,7 +60,7 @@ public class HistorySyncService {
     @Scheduled(initialDelay = 30000, fixedDelay = 30000)
     void syncIfRequested() {
         Instant at = syncAfter;
-        if (at != null && !Instant.now().isBefore(at)) {
+        if (cluster.leader() && at != null && !Instant.now().isBefore(at)) {
             syncAfter = null;
             sync();
         }
@@ -78,6 +81,10 @@ public class HistorySyncService {
     }
 
     @Scheduled(initialDelay = 20000, fixedDelayString = "${sportmonks.history-sync-ms:300000}")
+    void scheduledSync() {
+        if (cluster.leader()) sync();
+    }
+
     public synchronized void sync() {
         if (!client.configured()) return;
         int saved = 0;

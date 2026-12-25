@@ -47,13 +47,12 @@ export default function useMatchFeed(matchId) {
       }
       ws.onmessage = (e) => {
         const msg = JSON.parse(e.data)
-        // The demo match restarted (or we just joined it): clear, the server sends this replay from ball 1.
+        // The demo started its next match (or we just joined): drop balls belonging to the one before.
         if (msg.type === 'cycle' && msg.cycle !== cycleRef.current) {
           cycleRef.current = msg.cycle
-          lastSeq.current = 0
           dropped = false
           setCycle(msg.cycle)
-          setBalls([])
+          setBalls((prev) => prev.filter((b) => b.seq >= msg.firstSeq))
           setChat([])
           setCatchUp(0)
           setLiveBoard(null)
@@ -61,6 +60,10 @@ export default function useMatchFeed(matchId) {
         if (msg.type === 'ball' && add([msg]) && dropped) {
           replayed++
           setCatchUp(replayed)
+        }
+        // AI commentary arrives after its ball and replaces the plain line.
+        if (msg.type === 'commentary' && msg.cycle === cycleRef.current) {
+          setBalls((prev) => prev.map((b) => (b.seq === msg.seq ? { ...b, line: msg.line } : b)))
         }
         if (msg.type === 'leaderboard') setLiveBoard(msg.leaderboard)
         if (msg.type === 'chat') setChat((list) => (list.some((m) => m.id === msg.id) ? list : [...list, msg].slice(-100)))

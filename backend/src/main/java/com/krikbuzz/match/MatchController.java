@@ -20,12 +20,14 @@ public class MatchController {
         this.feed = feed;
     }
 
-    /** Live matches right now. An empty list means no match is live. */
+    /** The demo, which is always live, followed by the real matches live right now. */
     @GetMapping("/matches")
     public ResponseEntity<?> list() {
-        String problem = feed.unavailableReason();
-        if (problem != null) return ResponseEntity.status(503).body(Map.of("error", problem));
-        return ResponseEntity.ok(feed.matches());
+        List<MatchSummary> all = new ArrayList<>();
+        feed.match("demo").ifPresent(all::add);
+        // With the provider down or not set up, the demo is still listed.
+        if (feed.unavailableReason() == null) all.addAll(feed.matches());
+        return ResponseEntity.ok(all);
     }
 
     @GetMapping("/matches/{id}")

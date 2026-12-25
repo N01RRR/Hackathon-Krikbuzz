@@ -7,7 +7,8 @@ export default function useMatches() {
 
   const load = useCallback(async () => {
     try {
-      const matches = await getJson('/api/matches')
+      // The demo has its own card, so it is left out of the real matches.
+      const matches = (await getJson('/api/matches')).filter((m) => m.id !== 'demo')
       setState({ loading: false, error: null, matches })
     } catch (e) {
       setState((s) => ({ ...s, loading: false, error: e.message }))
