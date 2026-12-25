@@ -1,5 +1,5 @@
 server:
-  port: 8080
+  port: ${PORT:8080}       # Render supplies PORT
 
 spring:
   autoconfigure:
@@ -93,3 +93,7 @@ commentary:
 # Only needed to run more than one instance. Empty = single instance, no Redis.
 cluster:
   redis-url: ${REDIS_URL:}
+
+# Web addresses allowed to call the backend, comma separated. * matches part of a name.
+app:
+  allowed-origins: ${ALLOWED_ORIGINS:http://localhost:5173}

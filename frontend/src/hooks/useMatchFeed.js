@@ -39,7 +39,8 @@ export default function useMatchFeed(matchId) {
 
     const open = () => {
       const proto = location.protocol === 'https:' ? 'wss' : 'ws'
-      ws = new WebSocket(`${proto}://${location.host}/ws?matchId=${encodeURIComponent(matchId)}&since=${lastSeq.current}`)
+      const server = import.meta.env.VITE_WS_URL || `${proto}://${location.host}`
+      ws = new WebSocket(`${server}/ws?matchId=${encodeURIComponent(matchId)}&since=${lastSeq.current}`)
       let replayed = 0
       ws.onopen = () => {
         setConnection('live')
