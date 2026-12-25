@@ -1,7 +1,7 @@
 {
   "rewrites": [
-    { "source": "/api/:path*", "destination": "https://YOUR-BACKEND.onrender.com/api/:path*" },
-    { "source": "/ws", "destination": "https://YOUR-BACKEND.onrender.com/ws" },
+    { "source": "/api/:path*", "destination": "https://hackathon-krikbuzz.onrender.com/api/:path*" },
+    { "source": "/ws", "destination": "https://hackathon-krikbuzz.onrender.com/ws" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }
