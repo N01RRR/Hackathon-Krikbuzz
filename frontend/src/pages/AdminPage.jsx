@@ -28,24 +28,25 @@ export default function AdminPage() {
   if (!user?.admin) return <Navigate to="/" replace />
 
   return (
-    <section>
+    <section className="admin-page">
+      <h1>Admin</h1>
       <AdminUsers />
-      <h2>Admin: live feed status</h2>
-      <div className="panel on">
-        {error && <p className="err" role="alert">{error}</p>}
-        {!status && !error && <p role="status">Loading…</p>}
-        {status && (
-          <ul>
-            <li><b>Provider token set:</b> {status.configured ? 'yes' : 'no'}</li>
-            <li><b>Live matches:</b> {status.liveMatches}</li>
-            <li><b>API calls since start:</b> {status.apiCalls}</li>
-            <li><b>Last match list refresh:</b> {when(status.lastMatchesPoll)}</li>
-            <li><b>Last ball refresh:</b> {when(status.lastBallsPoll)}</li>
-            <li><b>Last error:</b> {status.lastError || 'none'}</li>
-            {archive && <li><b>Archive:</b> last sync {when(archive.lastSync)}, saved {archive.lastSavedInRound} in the last round, looking back {archive.windowDays} days{archive.lastError ? `, error: ${archive.lastError}` : ''}</li>}
-          </ul>
-        )}
-      </div>
+      <h2 className="gap">Live feed status</h2>
+      {error && <p className="banner err" role="alert">{error}</p>}
+      {!status && !error && <p className="panel on" role="status">Loading…</p>}
+      {status && (
+        <div className="card-flat">
+          <dl className="details">
+            <div><dt>Provider token set</dt><dd>{status.configured ? 'Yes' : 'No'}</dd></div>
+            <div><dt>Live matches</dt><dd>{status.liveMatches}</dd></div>
+            <div><dt>API calls since start</dt><dd>{status.apiCalls}</dd></div>
+            <div><dt>Last match list refresh</dt><dd>{when(status.lastMatchesPoll)}</dd></div>
+            <div><dt>Last ball refresh</dt><dd>{when(status.lastBallsPoll)}</dd></div>
+            <div><dt>Last error</dt><dd>{status.lastError || 'none'}</dd></div>
+            {archive && <div><dt>Archive</dt><dd>Last sync {when(archive.lastSync)}, saved {archive.lastSavedInRound} in the last round, looking back {archive.windowDays} days{archive.lastError ? `, error: ${archive.lastError}` : ''}</dd></div>}
+          </dl>
+        </div>
+      )}
     </section>
   )
 }

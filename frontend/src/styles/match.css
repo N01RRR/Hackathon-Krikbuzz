@@ -87,5 +87,59 @@ li.out .tag { color: var(--w); }
 .sc thead th { color: var(--mute); font-size: 12px; font-weight: 600; border-bottom: 1px solid var(--line); }
 .sc tbody th { font-weight: 600; }
 .sc tbody tr + tr > * { border-top: 1px solid var(--line); }
-.admin { margin-top: 12px; }
-.sc.admin th, .sc.admin td { text-align: left; }
+
+/* Profile and admin */
+.card-flat { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px; margin-bottom: 12px; }
+.profile { max-width: 640px; }
+.hero { padding: 0; overflow: hidden; }
+.cover { height: 130px; background: radial-gradient(circle at 85% 20%, color-mix(in srgb, var(--acc) 55%, transparent), transparent 55%), linear-gradient(120deg, #141b1a, #26351c); }
+.hero-body { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 0 20px 20px; text-align: center; }
+.photo { position: relative; margin-top: -60px; }
+.photo .avatar.big { width: 120px; height: 120px; font-size: 44px; border: 4px solid var(--card); }
+.photo-btn { position: absolute; right: 2px; bottom: 6px; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--raise); border: 2px solid var(--card); cursor: pointer; }
+.photo-btn:focus-within { outline: 3px solid var(--acc); }
+.who h2 { font-size: 24px; margin: 0; overflow-wrap: anywhere; }
+.who p { margin: 0 0 10px; font-size: 14px; }
+.who .row { justify-content: center; }
+.role { text-transform: capitalize; }
+.field .inline { display: flex; gap: 8px; }
+.details { margin: 0; }
+.details > div { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+.details > div:first-child { border-top: 0; }
+.details dt { color: var(--mute); font-size: 13px; }
+.details dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.details dd .mute { display: block; font-weight: 400; }
+button.danger { color: var(--w); border-color: color-mix(in srgb, var(--w) 50%, var(--line)); }
+button.danger:hover:not(:disabled) { border-color: var(--w); }
+button.unblock { color: var(--acc-text); border-color: color-mix(in srgb, var(--acc) 50%, var(--line)); }
+.confirm { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+.confirm p { margin: 0; }
+
+.admin-page h1 { margin: 0 0 20px; }
+.toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+.toolbar input { max-width: 300px; }
+.users { width: 100%; border-collapse: collapse; font-size: 14px; }
+.users th, .users td { padding: 11px 12px; text-align: left; vertical-align: middle; border: 1px solid var(--line); }
+.users th { background: var(--raise); color: var(--mute); font-size: 12px; }
+.users td:first-child { font-variant-numeric: tabular-nums; width: 80px; }
+.users td:last-child, .users th:last-child { text-align: center; width: 120px; }
+.users td button { min-height: 34px; min-width: 92px; padding: 4px 12px; }
+.users td { overflow-wrap: anywhere; }
+.users tbody tr:hover { background: var(--raise); }
+.person { display: flex; align-items: center; gap: 10px; }
+.status { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; font-weight: 600; color: var(--mute); }
+.status::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.status.online { color: var(--acc-text); }
+.status.blocked { color: var(--w); }
+.empty { text-align: center; }
+/* On phones each row becomes a labelled card, so nothing is cut off. */
+@media (max-width: 700px) {
+  .toolbar input { max-width: none; }
+  .users, .users tbody, .users tr, .users td { display: block; }
+  .users thead { display: none; }
+  .users tr { border: 1px solid var(--line); border-radius: 10px; margin-bottom: 10px; padding: 4px 12px; }
+  .users td > span { min-width: 0; }
+  .users td, .users td:first-child, .users td:last-child { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: auto; border: 0; padding: 7px 0; text-align: right; }
+  .users td::before { content: attr(data-label); flex: none; color: var(--mute); font-size: 12px; }
+  .details > div { grid-template-columns: 1fr; gap: 2px; }
+}
