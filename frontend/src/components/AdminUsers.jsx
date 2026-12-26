@@ -46,8 +46,8 @@ export default function AdminUsers() {
                 </button>
               ))}
             </div>
-            <div style={{ overflowX: 'auto' }}>
-              <table>
+            <div className="tablewrap">
+              <table className="sc admin">
                 <thead>
                   <tr><th>UID</th><th>Username</th><th>Email</th><th>Status</th><th>Action</th></tr>
                 </thead>

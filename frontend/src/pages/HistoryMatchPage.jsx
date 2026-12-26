@@ -7,11 +7,7 @@ import MatchBanner from '../components/MatchBanner.jsx'
 import BallFeed from '../components/BallFeed.jsx'
 import AskPanel from '../components/AskPanel.jsx'
 import ScorecardPanel from '../components/ScorecardPanel.jsx'
-
-const scoreLine = (match, team) => {
-  const parts = (match.scores || []).filter((s) => s.teamId === team.id).map((s) => `${s.runs}/${s.wickets} (${s.overs})`)
-  return `${team.name}: ${parts.length ? parts.join(' & ') : 'score unavailable'}`
-}
+import Icon from '../components/Icon.jsx'
 
 // A finished match, read from the archive. Same scoreboard as the live page, plus the full scorecard.
 export default function HistoryMatchPage() {
@@ -38,16 +34,14 @@ export default function HistoryMatchPage() {
   if (state.error) return <p className="panel on" role="alert"><span className="err">{state.error}</span> <Link to="/">Back to matches</Link></p>
 
   return (
-    <section>
-      <p><Link to="/">← All matches</Link></p>
-      <h2>{match.home.name} vs {match.away.name}</h2>
-      <MatchBanner match={match} />
-      <p className="mute">{[match.type, match.status, match.startsAt && new Date(match.startsAt).toLocaleDateString()].filter(Boolean).join(' · ')}</p>
-      {match.note && <div className="banner" role="status"><b>{match.note}</b></div>}
-      <div className="panel on">
-        <div>{scoreLine(match, match.home)}</div>
-        <div>{scoreLine(match, match.away)}</div>
+    <section className="centre">
+      <Link className="btn back" to="/"><Icon name="back" />All matches</Link>
+      <div className="pagehead">
+        <p className="kicker">{[match.type, match.status, match.startsAt && new Date(match.startsAt).toLocaleDateString()].filter(Boolean).join(', ')}</p>
+        <h1>{match.home.name} <span>vs</span> {match.away.name}</h1>
       </div>
+      {match.note && <div className="banner" role="status"><b>{match.note}</b></div>}
+      {snap.empty && <div className="panel on"><MatchBanner match={match} /></div>}
       {snap.empty ? (
         <div className="panel on" role="status">
           <b>Ball-by-ball data isn’t available for this match.</b>
@@ -60,13 +54,13 @@ export default function HistoryMatchPage() {
             <button role="tab" aria-selected={tab === 'card'} onClick={() => setTab('card')}>Scorecard</button>
             <button role="tab" aria-selected={tab === 'feed'} onClick={() => setTab('feed')}>Ball by ball</button>
           </div>
-          <div className="cols2">
+          <div>
             <div className={`panel${tab === 'card' ? ' on' : ''}`}><ScorecardPanel match={match} innings={innings} /></div>
-            <div className={`panel${tab === 'feed' ? ' on' : ''}`}><BallFeed balls={balls} /></div>
+            <div className={`panel${tab === 'feed' ? ' on' : ''}`}><BallFeed balls={balls} initial="all" /></div>
           </div>
         </>
       )}
-      <AskPanel matchId={id} active />
+      <AskPanel key={id} matchId={id} />
     </section>
   )
 }

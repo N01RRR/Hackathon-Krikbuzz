@@ -10,12 +10,6 @@ const PAGE_SIZE = 10
 const today = () =>
   new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
 
-// All innings of one team, for example "186/5 (20)" or "250/10 (80.2) & 120/3 (30)".
-const teamScore = (match, teamId) => {
-  const parts = (match.scores || []).filter((s) => s.teamId === teamId).map((s) => `${s.runs}/${s.wickets} (${s.overs})`)
-  return parts.length ? parts.join(' & ') : 'Score unavailable'
-}
-
 export default function MatchesPage() {
   const { loading, error, matches, retry } = useMatches()
   const [query, setQuery] = useState('')
@@ -91,11 +85,16 @@ export default function MatchesPage() {
 
   return (
     <section>
+      <div className="pagehead">
+        <p className="kicker">Krikbuzz Live <i /> Match centre</p>
+        <h1>The game, <span>as it happens.</span></h1>
+      </div>
+
       <h2>Live matches</h2>
       {loading && <p className="panel on" role="status">Loading live matches…</p>}
       {error && (
-        <div className="panel on" role="alert">
-          <span className="err">Couldn’t load matches.</span> {error} <button onClick={retry}>Try again</button>
+        <div className="panel on row" role="alert">
+          <span className="err">Couldn’t load matches.</span> <span>{error}</span> <button onClick={retry}>Try again</button>
         </div>
       )}
       {!loading && !error && matches.length === 0 && (
@@ -104,19 +103,21 @@ export default function MatchesPage() {
           <div className="mute">{today()}. We check again every 15 seconds. You can review completed matches below.</div>
         </div>
       )}
-      {matches.map((m) => (
-        <div className="panel on" key={m.id}>
-          <MatchBanner match={m} />
-          <div className="row between">
-            <div>
-              <b>{m.home.name} vs {m.away.name}</b>
-              <div className="mute">{[m.type, m.status].filter(Boolean).join(' · ')}</div>
-              {m.note && <div className="mute">{m.note}</div>}
+      <div className="cardgrid">
+        {matches.map((m) => (
+          <article className="panel on card" key={m.id}>
+            <div className="row between">
+              <span className="pill live">Live</span>
+              <span className="mute">{[m.type, m.status].filter(Boolean).join(', ')}</span>
             </div>
-            <Link to={`/matches/${m.id}`}><button className="go">Watch live</button></Link>
-          </div>
-        </div>
-      ))}
+            <MatchBanner match={m} />
+            {m.note && <p className="note">{m.note}</p>}
+            <Link className="btn go" to={`/matches/${m.id}`}>Watch live</Link>
+          </article>
+        ))}
+      </div>
+
+      <DemoCard />
 
       <h2 className="gap">Completed matches</h2>
       <label className="search">
@@ -125,8 +126,8 @@ export default function MatchesPage() {
       </label>
       {status.loading && <p className="panel on" role="status">Loading completed matches…</p>}
       {status.error && (
-        <div className="panel on" role="alert">
-          <span className="err">Couldn’t load completed matches.</span> {status.error}{' '}
+        <div className="panel on row" role="alert">
+          <span className="err">Couldn’t load completed matches.</span> <span>{status.error}</span>
           <button onClick={() => setAttempt((v) => v + 1)}>Try again</button>
         </div>
       )}
@@ -135,23 +136,19 @@ export default function MatchesPage() {
           {query.trim() ? 'No completed matches match that search.' : 'No completed matches have been saved yet. They appear here soon after a match finishes.'}
         </p>
       )}
-      {!status.loading && history.items.map((m) => (
-        <article className="panel on" key={m.id}>
-          <div className="row between">
-            <span className="mute">
-              {m.startsAt ? new Date(m.startsAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : 'Completed'} · {m.type || 'Cricket'}
-            </span>
-            <span className="mute">{m.status || 'Finished'}</span>
-          </div>
-          <MatchBanner match={m} />
-          <div className="result">
-            <span>{m.home.name}</span><b>{teamScore(m, m.home.id)}</b>
-            <span>{m.away.name}</span><b>{teamScore(m, m.away.id)}</b>
-          </div>
-          {m.note && <p><b>{m.note}</b></p>}
-          <Link to={`/history/${m.id}`}><button className="go">View scorecard</button></Link>
-        </article>
-      ))}
+      <div className="cardgrid">
+        {!status.loading && history.items.map((m) => (
+          <article className="panel on card" key={m.id}>
+            <div className="row between mute">
+              <span>{m.startsAt ? new Date(m.startsAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : 'Completed'}, {m.type || 'Cricket'}</span>
+              <span>{m.status || 'Finished'}</span>
+            </div>
+            <MatchBanner match={m} />
+            {m.note && <p className="note">{m.note}</p>}
+            <Link className="btn" to={`/history/${m.id}`}>View scorecard</Link>
+          </article>
+        ))}
+      </div>
       {!status.loading && history.items.length > 0 && (
         <div className="row between">
           <span className="mute">Showing {history.items.length} of {history.total}</span>
@@ -159,8 +156,6 @@ export default function MatchesPage() {
         </div>
       )}
       {notice && <p className="mute" role="status">{notice}</p>}
-
-      <DemoCard />
     </section>
   )
 }

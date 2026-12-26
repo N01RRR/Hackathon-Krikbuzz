@@ -74,7 +74,7 @@ export default function ProfilePage() {
   if (!profile) return <p className="panel on" role="status">{note.text || 'Loading profile…'}</p>
 
   return (
-    <section>
+    <section className="centre">
       <h2>Your profile</h2>
       <div className="panel on">
         <div className="row">
