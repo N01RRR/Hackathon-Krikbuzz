@@ -13,7 +13,7 @@ export default function ChatPanel({ matchId, messages, active }) {
 
   useEffect(() => {
     if (listRef.current) listRef.current.scrollTop = listRef.current.scrollHeight
-  }, [messages])
+  }, [messages, active]) // a hidden list cannot scroll, so scroll again when the tab opens
 
   const submit = async (e) => {
     e.preventDefault()
@@ -32,8 +32,8 @@ export default function ChatPanel({ matchId, messages, active }) {
 
   return (
     <div className={`panel${active ? ' on' : ''}`}>
-      <h2>Fan chat</h2>
-      <ul className="scroll" ref={listRef} aria-live="polite">
+      <h2>Match chat</h2>
+      <ul className="scroll chat" ref={listRef} aria-live="polite">
         {messages.length === 0 && <li className="mute">No messages yet. Say hello.</li>}
         {messages.map((m) => (
           <li key={m.id}>
@@ -46,7 +46,7 @@ export default function ChatPanel({ matchId, messages, active }) {
         <input aria-label="Chat message" placeholder="Say something" maxLength={200} value={text} onChange={(e) => setText(e.target.value)} />
         <button className="go" disabled={busy}>Send</button>
       </form>
-      <p className="err" role="alert">{err}</p>
+      {err && <p className="err" role="alert">{err}</p>}
       <p className="mute">5 messages per 10 seconds. Abusive messages are blocked.</p>
     </div>
   )

@@ -1,6 +1,8 @@
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 import useTheme from '../hooks/useTheme.js'
+import Brand from './Brand.jsx'
+import Icon from './Icon.jsx'
 
 export default function Header() {
   const { user, logout, requireLogin } = useAuth()
@@ -14,13 +16,19 @@ export default function Header() {
   }
 
   return (
-    <header>
-      <b>Krikbuzz Live</b>
-      <Link to="/"><button>Matches</button></Link>
-      <button onClick={() => !requireLogin() && navigate('/profile')}>Profile</button>
-      {user?.admin && <Link to="/admin"><button>Admin</button></Link>}
-      <button onClick={toggle}>{theme === 'dark' ? '☀️ Light' : '🌙 Dark'}</button>
-      <button onClick={onUser}>{user ? 'Log out' : 'Log in'}</button>
+    <header className="top">
+      <div className="top-in">
+        <Link to="/" className="top-brand" aria-label="Krikbuzz home"><Brand /></Link>
+        <nav aria-label="Main">
+          <NavLink to="/" end className="navbtn"><Icon name="grid" /><span>Matches</span></NavLink>
+          <button className="navbtn" onClick={() => !requireLogin() && navigate('/profile')}><Icon name="user" /><span>Profile</span></button>
+          {user?.admin && <NavLink to="/admin" className="navbtn"><Icon name="shield" /><span>Admin</span></NavLink>}
+        </nav>
+        <button className="iconbtn" onClick={toggle} aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}>
+          <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
+        </button>
+        <button className="signbtn" onClick={onUser}><Icon name={user ? 'logout' : 'login'} />{user ? 'Log out' : 'Sign in'}</button>
+      </div>
     </header>
   )
 }

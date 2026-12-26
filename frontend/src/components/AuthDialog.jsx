@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '../context/AuthContext.jsx'
+import Brand from './Brand.jsx'
 
 export default function AuthDialog() {
   const { dialogOpen, setDialogOpen, login, signup, verify, resend } = useAuth()
@@ -13,7 +14,8 @@ export default function AuthDialog() {
   const [info, setInfo] = useState('')
   const [busy, setBusy] = useState(false)
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value })
-  const label = isSignup ? 'Sign up' : 'Log in'
+  const label = isSignup ? 'Sign up' : 'Sign in'
+  const [show, setShow] = useState(false)
 
   useEffect(() => {
     const d = ref.current
@@ -81,20 +83,37 @@ export default function AuthDialog() {
   const close = () => setDialogOpen(false)
 
   return (
-    <dialog ref={ref} onClose={() => { setDialogOpen(false); setStep('form'); reset() }}>
+    <dialog ref={ref} className="auth" onClose={() => { setDialogOpen(false); setStep('form'); setShow(false); reset() }}>
+      <div className="auth-in">
+      <aside>
+        <Brand />
+        <p className="auth-title">Every ball.<br />Every moment.</p>
+        <p>Follow the live score, call the next over, and share the match with fans.</p>
+        <ul>
+          <li><b>Live scores</b>Stay with the match as it unfolds.</li>
+          <li><b>Over predictions</b>Make your call before the next over.</li>
+          <li><b>Fan community</b>Talk cricket with the crowd.</li>
+        </ul>
+      </aside>
+      <div className="auth-form">
+      <button type="button" className="close" onClick={close}>Close</button>
       {step === 'form' ? (
         <form onSubmit={submit}>
-          <h2>{label}</h2>
-          {isSignup && <input aria-label="Name" placeholder="Name" value={form.name} onChange={set('name')} required maxLength={60} />}
-          <input type="email" aria-label="Email" placeholder="Email" value={form.email} onChange={set('email')} required />
-          <input type="password" aria-label="Password" placeholder="Password, 8 or more characters" minLength={8} maxLength={72} value={form.password} onChange={set('password')} required />
-          <label><input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} /> Remember me for 7 days</label>
+          <h2>{isSignup ? 'Create your account' : 'Sign in to Krikbuzz'}</h2>
+          {isSignup && <label className="field">Name<input value={form.name} onChange={set('name')} autoComplete="name" required maxLength={60} /></label>}
+          <label className="field">Email address<input type="email" placeholder="you@example.com" autoComplete="email" value={form.email} onChange={set('email')} required /></label>
+          <label className="field">Password
+            <span className="pw">
+              <input type={show ? 'text' : 'password'} placeholder="At least 8 characters" autoComplete={isSignup ? 'new-password' : 'current-password'} minLength={8} maxLength={72} value={form.password} onChange={set('password')} required />
+              <button type="button" aria-pressed={show} onClick={() => setShow(!show)}>{show ? 'Hide' : 'Show'}</button>
+            </span>
+          </label>
+          <label className="check"><input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} /> Remember me for 7 days</label>
           {error && <p className="err" role="alert">{error}</p>}
           <div className="row">
             <button className="go" disabled={busy}>{busy ? 'Please wait…' : label}</button>
             <button type="button" onClick={() => { setIsSignup(!isSignup); reset() }}>{isSignup ? 'I have an account' : 'Create account'}</button>
-            <button type="button" onClick={close}>Cancel</button>
-          </div>
+                      </div>
         </form>
       ) : (
         <form onSubmit={submitCode}>
@@ -113,6 +132,8 @@ export default function AuthDialog() {
           <p className="mute">Check your spam folder if it does not arrive within a minute.</p>
         </form>
       )}
+      </div>
+      </div>
     </dialog>
   )
 }
